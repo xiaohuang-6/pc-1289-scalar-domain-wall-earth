@@ -1,0 +1,184 @@
+{
+  "papers": {
+    "dms_2022": [
+      {
+        "category": "checked_by_calculation",
+        "computed": {
+          "residual": "0",
+          "sech4_quad_err_50dps": "0.0"
+        },
+        "finding": "Exact kink surface energy density equals (4/3) sqrt(2B) Lambda^3; symbolic residual = 0 and 50-dps quadrature matches 4/3.",
+        "is_exact": true,
+        "kind": "non_erratum_exact",
+        "location": "Eq. (11) (PDF p. 2)",
+        "paper": "arXiv:2105.01894v2 (JHEP 03 (2022) 207)"
+      },
+      {
+        "category": "checked_by_calculation",
+        "computed": {
+          "printed_Delta_phi2_over_L_over_exact_rho": 3.0
+        },
+        "finding": "Using Delta phi = 2 Lambda and wall half-width L = (Lambda sqrt(2B))^-1 from Eq. (10), Delta phi^2 / L = 4 sqrt(2B) Lambda^3 = 3 * rho, a factor-of-3 overestimate relative to exact Eq. (11) surface tension rho = (4/3) sqrt(2B) Lambda^3 (also omits explicit order-symbol nuance and compares R_b vs R).",
+        "has_discrepancy": true,
+        "kind": "erratum_factor",
+        "location": "Eq. (20) (PDF p. 6)",
+        "paper": "arXiv:2105.01894v2 (JHEP 03 (2022) 207)"
+      },
+      {
+        "category": "checked_by_calculation",
+        "computed": {
+          "exact_v_dv": 5.56325e-17,
+          "printed_eq21_2_v_dv": 1.11265e-16,
+          "v2_coeff_ratio_printed_over_exact": 2
+        },
+        "finding": "Printed Eq. (21) writes M_f/(1-v_f^2) <= M_i/(1-v_i^2), omitting the square roots present in Eq. (18) (E_O = M/sqrt(1-v_O^2)). Expanding printed Eq. (21) yields |delta M/M| <= 2 v dv = 1.113e-16 (2x larger), whereas printed Eq. (22) quotes v dv = 5.56e-17 ~ 5e-17 (matching the corrected sqrt formula).",
+        "has_discrepancy": true,
+        "kind": "erratum_missing_sqrt",
+        "location": "Eq. (21) vs Eqs. (18), (22) (PDF pp. 3, 8)",
+        "paper": "arXiv:2105.01894v2 (JHEP 03 (2022) 207)"
+      },
+      {
+        "category": "checked_by_calculation",
+        "computed": {
+          "dVeff_factored": "2*(phi + 1)*(A_sym + 2*phi**2 - 2*phi)",
+          "exact_spinodal_A_c": "1/2",
+          "phi_false_vac_at_A01": 0.947214
+        },
+        "finding": "Exact spinodal threshold for V_eff = (phi^2-1)^2 + A(phi+1)^2 is A_c = B Lambda^2 / 2 = 0.5 (inflection at phi = +1/2). At A = 0.1 the local false vacuum is shifted to phi = (1 + sqrt(0.8))/2 = 0.947214, not phi = 1 as stated in the Fig. 1 caption.",
+        "has_discrepancy": true,
+        "kind": "precision_erratum",
+        "location": "Fig. 1 caption & Eq. (12) (PDF pp. 2\u20133)",
+        "paper": "arXiv:2105.01894v2 (JHEP 03 (2022) 207)"
+      },
+      {
+        "category": "checked_by_calculation",
+        "computed": {
+          "V_minus_minus_V_plus": "4*Lamp**3*a_sym",
+          "dV_at_pm_Lam": [
+            "0",
+            "0"
+          ]
+        },
+        "finding": "Exact stationary points remain phi = +/- Lambda for all a, with V(-Lambda) - V(+Lambda) = 4 a Lambda^3 (so a = -0.2 gives true vacuum at -Lambda, matching Fig. 8).",
+        "is_exact": true,
+        "kind": "non_erratum_exact",
+        "location": "Eq. (19) (PDF p. 5)",
+        "paper": "arXiv:2105.01894v2 (JHEP 03 (2022) 207)"
+      },
+      {
+        "category": "manual_reading_only",
+        "finding": "Typographical defects observed directly in PDF: Eq. (6) omits a closing parenthesis after I(phi_u); Fig. 2 caption writes x_0 = -3.5 instead of z_O = -3.5; Fig. 5 caption writes M = 10^3 instead of m = 10^3 while the plot axis reads E/E_i vs caption 'Delta E/E_i'. Diff v1\u2192v2 adds one paragraph in Sec. V (satellite 30 s cadence / 3000 km wall-width estimate and Pioneer remark) and completes the Montenbruck page range; note also the model uses asymmetric coupling I=(phi+Lambda)^2, NOT Stadnik's Z_2-symmetric phi^2 coupling.",
+        "kind": "editorial_typos_and_version_diff",
+        "location": "Eq. (6), Fig. 2 caption, Fig. 5 caption, Sec. V (PDF pp. 2, 4, 5, 8)",
+        "paper": "arXiv:2105.01894v2 (JHEP 03 (2022) 207)"
+      }
+    ],
+    "qsnet_2022": [
+      {
+        "category": "checked_by_calculation",
+        "computed": {
+          "m_eff_broken_times_d": "2",
+          "printed_m_eff_times_d": 1
+        },
+        "finding": "Text states d = sqrt(2/(lambda phi_0^2)) = 1/m_{phi,eff}, omitting a factor of 2: the effective scalar mass around the broken vacua phi = +/- phi_0 of Eq. (22) is m_{phi,eff} = sqrt(V''(+/- phi_0)) = sqrt(2 lambda) phi_0 = 2/d (consistent with the exp(-2r/d) Yukawa tail in Stadnik 2020 Eqs. (22)\u2013(25) and (A4)).",
+        "has_discrepancy": true,
+        "kind": "erratum_factor_of_2",
+        "location": "Sec. 4.3, inline after Eq. (23) (PDF p. 24)",
+        "paper": "arXiv:2112.10618v2 (EPJ Quantum Technol. 9, 12, 2022)"
+      },
+      {
+        "category": "checked_by_calculation",
+        "computed": {
+          "rho_w_GeV_cm3": 4.78e-11,
+          "rho_w_over_rho_DM": 1.195e-10
+        },
+        "finding": "10^-5 rho_c0 = 4.8e-11 GeV/cm^3 (~10^-10 GeV/cm^3) and rho_w/rho_DM = 1.2e-10 (~10^-10), matching printed order-of-magnitude statements.",
+        "kind": "order_of_magnitude_check",
+        "location": "Sec. 4.3 (PDF p. 25)",
+        "paper": "arXiv:2112.10618v2 (EPJ Quantum Technol. 9, 12, 2022)",
+        "residual_within_factor_10": true
+      },
+      {
+        "category": "manual_reading_only",
+        "finding": "Diff v1\u2192v2 removes author comment macros and makes minor copy edits (no changes to Sec. 4.3 Eqs. (22)\u2013(25)). Sec. 4.3 explicitly states 'The precise outcome for a domain wall incident on a strongly repulsive potential requires further detailed investigation' and assumes unperturbed passage pending simulations.",
+        "kind": "version_audit_and_open_statement",
+        "location": "Sec. 4.3 (PDF pp. 25, 27)",
+        "paper": "arXiv:2112.10618v1\u2013v2 (EPJ Quantum Technol. 9, 12, 2022)"
+      }
+    ],
+    "stadnik_2020": [
+      {
+        "category": "checked_by_calculation",
+        "computed": {
+          "M_core_Earth_kg_d_le_RE": 475360000.0,
+          "M_core_Sun_kg_d_le_RS": 5668300000000.0,
+          "l_H_m": 1.3725e+26,
+          "ratio_to_1e13kg_Sun": 0.567,
+          "ratio_to_1e9kg_Earth": 0.475,
+          "rho_c0_gcm3": 8.5329e-30
+        },
+        "finding": "Order-of-magnitude core bubble masses match printed 10^9 kg (Earth) and 10^13 kg (Sun) within a factor of ~2 (computed 4.754e+08 kg and 5.668e+12 kg for rho_w = 1e-5 rho_c0 with rho_c0 = 8.533e-30 g/cm^3, H0 = 67.4 km/s/Mpc).",
+        "kind": "order_of_magnitude_check",
+        "location": "Eqs. (16), (34)\u2013(36) (PDF pp. 12, 21)",
+        "paper": "arXiv:2006.00185v3 (PRD 102, 115016, 2020)",
+        "residual_within_factor_10": true
+      },
+      {
+        "category": "checked_by_calculation",
+        "computed": {
+          "d_bound_m": 320170000000000.0,
+          "printed_m": 100000000000000.0,
+          "ratio": 3.202
+        },
+        "finding": "Using M_core = 4.754e+08 kg gives d <= 3.202e+14 m (3.202x printed 10^14 m), consistent at order-of-magnitude precision.",
+        "kind": "order_of_magnitude_check",
+        "location": "Eq. (39) (PDF p. 22)",
+        "paper": "arXiv:2006.00185v3 (PRD 102, 115016, 2020)",
+        "residual_within_factor_10": true
+      },
+      {
+        "category": "checked_by_calculation",
+        "computed": {
+          "eom_residual": "0"
+        },
+        "finding": "Exact kink ODE residual = 0 identically.",
+        "is_exact": true,
+        "kind": "non_erratum_exact",
+        "location": "Eqs. (1)\u2013(3) (PDF p. 5)",
+        "paper": "arXiv:2006.00185v3 (PRD 102, 115016, 2020)"
+      },
+      {
+        "category": "checked_by_calculation",
+        "computed": {
+          "d_prime_expr": "sqrt(2)*LamX/(2*sqrt(rhoX))"
+        },
+        "finding": "Exact high-density mass m_eff^2 = 2 rho_X / Lambda'_X^2 yields d' = Lambda'_X / sqrt(2 rho_X).",
+        "is_exact": true,
+        "kind": "non_erratum_exact",
+        "location": "Eq. (10) & Eq. (A18) (PDF pp. 7, 40)",
+        "paper": "arXiv:2006.00185v3 (PRD 102, 115016, 2020)"
+      },
+      {
+        "category": "checked_by_calculation",
+        "computed": {
+          "exact_1d_coeff_d_ll_R": 1.0,
+          "exact_3d_coeff_d_gg_R": 1.0,
+          "stadnik_printed_symbol": "sim (O(1))"
+        },
+        "finding": "Stadnik's order-of-magnitude strong-screening formula phi_out(R) ~ phi_0 d'/min(d,R) has exact leading coefficient 1 in both limits d << R (exact 1D half-line theorem a(0)=1/sqrt(g)=d'/d) and d >> R (exact 3D harmonic exterior a(r)=1-R/r => a'(R+)=1/R => a(R)~d'/R).",
+        "is_exact": true,
+        "kind": "precision_refinement",
+        "location": "Eq. (24) & Eqs. (A29)\u2013(A33) (PDF pp. 14, 42)",
+        "paper": "arXiv:2006.00185v3 (PRD 102, 115016, 2020)"
+      },
+      {
+        "category": "manual_reading_only",
+        "finding": "Diffed v1\u2192v2\u2192v3 LaTeX sources: v2 added bubble-like defect framing in abstract/text and footnote 1 distinguishing non-topological single-field bumps from topological kinks; v3 (accepted PRD version) refined wording ('naive' \u2192 'oversimplified') without altering Eqs. (1)\u2013(45) or (A1)\u2013(A34). Sec. III.A explicitly leaves numerical simulation of domain-wall scattering by Earth as open.",
+        "kind": "version_audit",
+        "location": "Sec. II.A footnote 1 & Sec. III.A (PDF pp. 6, 25)",
+        "paper": "arXiv:2006.00185v1\u2013v3 (PRD 102, 115016, 2020)"
+      }
+    ]
+  },
+  "schema": "pc-1289-audit/1"
+}

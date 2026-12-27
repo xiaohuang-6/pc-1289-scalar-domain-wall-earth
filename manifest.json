@@ -1,0 +1,74 @@
+{
+  "files": {
+    "LICENSE": {
+      "bytes": 764,
+      "sha256": "f741f198e4b435f1e89fd128b30449470922355f99b878ddc4a969a7d6de8f16"
+    },
+    "README.md": {
+      "bytes": 5624,
+      "sha256": "7eaaac7ebed8fea811cb82e221f6a7a38d270f9f9c5e9b71d1f60040b7009a11"
+    },
+    "audit_sources.py": {
+      "bytes": 16910,
+      "sha256": "26094411e4283d575650e7965d20c8b2436eeb1a21407f074d69736400ad506b"
+    },
+    "build_trace.py": {
+      "bytes": 4725,
+      "sha256": "d23391445c6b1581873170d33f6847dccaddc8f11c829a101e31f73ea32fffeb"
+    },
+    "certify_theorems.py": {
+      "bytes": 35759,
+      "sha256": "13e275a63d2376cbb47834d355b308a32dcffa1ce18fab44f128da14462bd349"
+    },
+    "log.md": {
+      "bytes": 7750,
+      "sha256": "d1b67c13f98ebbe72f03a53064b4f75af6228426da143ff9a04dd32f9dcce0be"
+    },
+    "proof.md": {
+      "bytes": 37751,
+      "sha256": "1906f50cc81cec96a35abfb1bb721c07d6d0824dc9c4bf443f743c6c18535cdb"
+    },
+    "results_audit.json": {
+      "bytes": 9506,
+      "sha256": "2adf803b5ed0bacc7873a7c1678bf28de7f0291a204838d7a1f2658967758d6a"
+    },
+    "results_certs.json": {
+      "bytes": 11642,
+      "sha256": "28aad9530dc7577ee8fd39373dccbf9cc3cb20ab0ac3f8213d3b132aa5ee0752"
+    },
+    "results_pde.json": {
+      "bytes": 1414665,
+      "sha256": "0f98a015d5dd0d60c362147b89ddc76bcdc6c618216c73ba848cdc13ac3c423c"
+    },
+    "run_campaign.py": {
+      "bytes": 12368,
+      "sha256": "90757a7fec5a44816e9aab9751f2e0286696dacc28eca4de210043c3df34b179"
+    },
+    "solver_pc1289.cpp": {
+      "bytes": 48718,
+      "sha256": "713cc9158a7df3c189a2d32ab32bd27b7c9e0b570ca818bf3d29f340a3b8752c"
+    },
+    "summary.json": {
+      "bytes": 967,
+      "sha256": "b3bdbb36064d8c4495e989692a619790e2ea69a83c460e0005d2a005fdf7bf26"
+    },
+    "tamper_test.py": {
+      "bytes": 5995,
+      "sha256": "b4dc885bc9998b29501a908a159b261da712c31ff5d6b6e083348f02958c647c"
+    },
+    "trace/events.jsonl": {
+      "bytes": 327504,
+      "sha256": "a8a61b5b2e2cfee7952660f2417fd50160fa99b51ea0187c8e4d7a5ca6cae287"
+    },
+    "verify.py": {
+      "bytes": 18366,
+      "sha256": "a107595b8f52d0272875183cdcc562583c71038dbb290bc014035ca832196cf9"
+    },
+    "verify.sh": {
+      "bytes": 172,
+      "sha256": "585c86444d56baee4acbf65fbb2d863d71104c46c7ad7ffe95357836b4e5f739"
+    }
+  },
+  "problem": "PC-001289",
+  "schema": "pc-manifest/1"
+}
