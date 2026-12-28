@@ -108,6 +108,15 @@ def check_certs(root: Path) -> dict:
     for k in ("stadnik_A25_rel_err_50dps", "stadnik_A26_rel_err_50dps", "stadnik_A27_rel_err_50dps", "stadnik_A28_rel_err_50dps"):
         require(float(t1[k]) < 1e-40, f"STADNIK_A25_28_BAD: {k}")
 
+    # Live SymPy check of linearized Stadnik joint-limit expansion & nonlinear path check
+    e1, e2 = sp.symbols("e1 e2", positive=True)
+    _aR_lin = e1 * (1 + 2 * e2) / (1 + 2 * e1 * e2)
+    require(sp.simplify((_aR_lin - e1) - 2 * e1 * e2 * (1 - e1) / (1 + 2 * e1 * e2)) == 0, "THM1_LIN_JOINT_FAIL")
+    require(sp.simplify(sp.series(_aR_lin.subs(e1, e2**2) - e2**2, e2, 0, 6).removeO() - (2 * e2**3 - 2 * e2**5)) == 0, "THM1_LIN_PATH_FAIL")
+    jl = t1.get("joint_limit_nonlinear_check", [])
+    require(len(jl) == 5 and all(jl[i]["a_R_over_e1"] > jl[i + 1]["a_R_over_e1"] > 1.0 for i in range(4)), "THM1_JOINT_LIMIT_BAD")
+    require(jl[-1]["rem_over_e1_e2"] > 1.2 and jl[-1]["rem_over_e1_sq"] > 20.0, "THM1_JOINT_LIMIT_BAD")
+
     hs_rows = t1["hard_sphere_table"]
     hs_R2 = next((r for r in hs_rows if r["R"] == 2.0), None)
     # Float64 BVP residual floor ~ eps_mach / dr^2 ~ 1e-10; 40-dps forward ODE chk amplified by exp(2*2) ~ 55 -> ~2.8e-6
@@ -151,8 +160,23 @@ def check_certs(root: Path) -> dict:
     dms_stat = t2.get("dms_static_solutions", [])
     dms_s24 = next((r for r in dms_stat if r["R"] == 2.0 and r["g"] == 4.0), None)
     dms_s15 = next((r for r in dms_stat if r["R"] == 1.5 and r["g"] == 0.5), None)
-    require(dms_s24 is not None and dms_s24["max_residual"] < 1e-8 and dms_s24["a_center"] < -0.9 and dms_s24["r0_zero"] is not None, "THM2_DMS_STAT_24_BAD")
-    require(dms_s15 is not None and dms_s15["max_residual"] < 1e-8 and dms_s15["a_center"] > 0.7 and dms_s15["r0_zero"] is None, "THM2_DMS_STAT_15_BAD")
+    require(
+        dms_s24 is not None
+        and dms_s24["max_residual"] < 1e-8
+        and dms_s24["a_center"] < -0.9
+        and dms_s24["r0_zero"] is not None
+        and abs(dms_s24["E_ball_Rplus4"] - 94.9979) < 0.005
+        and dms_s24.get("grid_diff_800_1600", 1.0) < 0.002,
+        "THM2_DMS_STAT_24_BAD",
+    )
+    require(
+        dms_s15 is not None
+        and dms_s15["max_residual"] < 1e-8
+        and dms_s15["a_center"] > 0.7
+        and dms_s15["r0_zero"] is None
+        and abs(dms_s15["E_ball_Rplus4"] - 13.1373) < 0.001,
+        "THM2_DMS_STAT_15_BAD",
+    )
 
     t3 = c["theorem3_prem_mapping"]
     require(abs(t3["prem_mean_rho_gcm3"] - 5.5136) < 0.02, "THM3_PREM_RHO_BAD")

@@ -8,9 +8,15 @@ Following Stadnik (`arXiv:2006.00185v3`, PRD 102, 115016, 2020, Eqs. (1)–(10))
 
 $$\partial_t^2 a - \nabla^2 a + 2(a^2 - 1)a + g(\mathbf{x})\,a = 0.$$
 
-The exact free planar domain wall moving at speed $v \in (0, 1)$ along $+z$ is $a_{\rm inc}(z, t) = \tanh\!\big(\gamma(z - vt)\big)$ with $\gamma = (1 - v^2)^{-1/2}$, free surface tension $\sigma_0 = \int_{-\infty}^{+\infty}\big[\frac{1}{2}a_z^2 + \frac{1}{2}(a^2 - 1)^2\big]\,dz = 4/3$, and integrated free optical-clock dose (for quadratic coupling $\Delta\nu/\nu \propto 1 - a^2$)
+The exact free planar domain wall moving at speed $v \in (0, 1)$ along $+z$ is $a_{\rm inc}(z, t) = \tanh\!\big(\gamma(z - vt)\big)$ with $\gamma = (1 - v^2)^{-1/2}$, free surface tension $\sigma_0 = \int_{-\infty}^{+\infty}\big[\frac{1}{2}a_z^2 + \frac{1}{2}(a^2 - 1)^2\big]\,dz = 4/3$, and integrated free-wall optical-clock dose (for quadratic coupling $\Delta\nu/\nu \propto 1 - a^2$ relative to the distant vacuum $a = \pm 1$)
 
 $$D_{\rm free}(v) = \int_{-\infty}^{+\infty} \operatorname{sech}^2\!\big(\gamma(z - vt)\big)\,dt = \frac{2\sqrt{1 - v^2}}{v}.$$
+
+For every simulated probe $p$ over its finite evolution window $[t_{\rm start}, t_{\rm end}]$, `solver_pc1289.cpp` defines the **transient simulated dose** and **pulse width (FWHM)** using the probe's **own pre-encounter baseline** $a_{{\rm start},p} \equiv a_p(t_{\rm start})$:
+
+$$D_{\rm sim}(p) \equiv \int_{t_{\rm start}}^{t_{\rm end}} \big(a_{{\rm start},p}^2 - a_p(t)^2\big)\,dt, \qquad \delta_p(t) \equiv a_{{\rm start},p}^2 - a_p(t)^2,$$
+
+with FWHM measured between the first rising and last falling crossings of $\frac{1}{2}\big(a_{{\rm start},p}^2 - \min_t a_p(t)^2\big)$ on that **exact same** $\delta_p(t)$ baseline. In vacuum ($a_{\rm start} = \pm 1$), $D_{\rm sim}$ reduces identically to $D_{\rm free}(v)$; at screened surface probes ($|a_{\rm start}| < 1$), $D_{\rm sim}$ removes the static screening offset $(1 - a_{\rm start}^2)(t_{\rm end} - t_{\rm start})$, which must be kept distinct from integrating $1 - a^2$ (see §7.3, where integrating $1 - a^2$ reverses the downstream PREM effect at $R=2, g=4$).
 
 At $v = 0.25$, 80-dps Arb yields $D_{\rm free}(0.25) = \text{[7.74596669241483377035853079956 +/- 4.80e-30]}$ (and $D_{\rm free}(0.55) = \text{[3.03696237972546650297425707214 +/- 2.61e-30]}$, $D_{\rm free}(0.08) = \text{[24.9198715887542245577527882347 +/- 2.25e-29]}$).
 
@@ -26,11 +32,25 @@ For contrast against Dai, Minic, and Stojkovic (DMS, `arXiv:2105.01894v2`, JHEP 
 1. *(Exact 1D half-line symmetron, $R \to \infty$).* For $a'' = 2(a^2 - 1)a + g\,\Theta(-x)\,a$ with $a(+\infty) = 1$ and $a(-\infty) = a_{\rm in}(g) = \sqrt{\max(0, 1 - g/2)}$, the exact $C^1$ surface value at $x = 0$ is
    $$a_s(g) = \begin{cases} \sqrt{1 - g/4}, & 0 \le g \le 2, \\ 1/\sqrt{g}, & g \ge 2, \end{cases}$$
    which is $C^1$-smooth at $g = 2$ ($a_s(2) = 1/\sqrt{2}$, $a'_s(2^-) = a'_s(2^+) = -1/(4\sqrt{2})$), with exact interior profile $a(x) = \sqrt{g - 2}/\sinh\!\big(\sqrt{g - 2}(x_1 - x)\big)$ for $g > 2$ and exact exterior profile $a(x) = \tanh(x + x_0)$.
-2. *(Exact leading coefficient in Stadnik Eq. (24)/(A33)).* Since $g = (d/d')^2$, for $d \ll R$ we have $a_s(g) = d'/d$ (exact coefficient `1`), and for $d \gg R$ the 3D exterior harmonic profile $a(r) = 1 - R/r$ gives $a'(R^+) = 1/R$, matching interior exponential decay $a(R) e^{(r-R)/d'}$ to $a(R) = d'/R + O((d'/R)^2)$ (exact coefficient `1`). Thus $\phi_{\rm out}(R) \sim \phi_0 d'/\min(d, R)$ has exact leading coefficient `1` in both asymptotic limits.
+2. *(Joint screening limits & narrowed spherical estimate for Stadnik Eq. (24)/(A33)).* Since $g = (d/d')^2$, exact equality $a_s(g) = d'/d$ holds in the 1D half-line limit $R/d = \infty$ for all $d'/d \le 1/\sqrt{2}$. For a finite 3D sphere, the leading coefficient `1` holds in the two **joint** asymptotic limits:
+   - **Regime A (thick sphere, $(d'/d,\, d/R) \to (0, 0)$ jointly):** spherical curvature $\frac{2}{r}a'$ shifts the exterior boundary layer at $O(d/R)$ ($s_\infty(R) = 1 + O(d/R)$; e.g. at $R/d = 10, d'/d = 0.1$, $a(R) = 0.112054$ vs. $0.100000$), giving $a(R) = \frac{d'}{d}\big[1 + O(d/R) + O(d'/R)\big]$.
+   - **Regime B (thin sphere, $(d'/R,\, R/d) \to (0, 0)$ jointly, which implies $d'/d = (d'/R)(R/d) \to 0$):** writing $\epsilon_1 = d'/R$ and $\epsilon_2 = R/d$, matching the linearized Stadnik Eqs. (A19)–(A20) interior $\phi_{\rm in} = B\sinh(r/d')/r$ to the exterior Yukawa profile $\phi_{\rm out} = \phi_0 + A e^{-2r/d}/r$ yields
+     $$a(R) = \frac{\epsilon_1(1 + 2\epsilon_2)\tanh(1/\epsilon_1)}{1 + 2\epsilon_1\epsilon_2\tanh(1/\epsilon_1)} = \frac{d'}{R} + 2\left(\frac{d'}{R}\right)\left(\frac{R}{d}\right) - 2\left(\frac{d'}{R}\right)^2\left(\frac{R}{d}\right) + O\!\left(\frac{d'^3}{R^2 d^2}\right) + O\!\left(\frac{d'}{R} e^{-2R/d'}\right).$$
+     Thus the exterior Yukawa field produces a correction of order **$(d'/R)(R/d) = d'/d$**—*not* $O((d'/R)^2)$! Along the path $d'/R = (R/d)^2$, $a(R) - d'/R = 2(R/d)^3 - 2(R/d)^5 + \cdots$, strictly larger than $(d'/R)^2 = (R/d)^4$ (confirmed symbolically in `certify_theorems.py` and `verify.py`). Accordingly, we narrow the spherical estimate strictly to $\lim_{(d'/R,\,R/d)\to(0,0)} a(R)/(d'/R) = 1$ with remainder $O((d'/R)(R/d)) = O(d'/d)$ (plus exponentially small $O((d'/R)e^{-2R/d'})$), consistent with the full nonlinear 3D BVP check below.
 3. *(Exact Stadnik Appendix A matching).* Symbolic verification confirms zero residual for weak-screening Eqs. (A9)–(A10) (`0,0`), weak-screening Eqs. (A19)–(A20) (`0,0`), both asymptotic limits of Eq. (A11)–(A12), and 50-dps relative error `0.0` for all four three-region strong-screening coefficients Eqs. (A25)–(A28).
 4. *(3D hard-sphere slope $s_\infty(R)$ and finite-$g$ boundary layer).* In the hard-sphere limit $g \to \infty$ ($a(R)=0$), the stretched Newton BVP solution $(ra)'' = 2r(a^2 - 1)a$ defines the universal surface slope $s_\infty(R) = a'(R^+)$, Yukawa tail amplitude $C_\infty(R) = \lim_{r\to\infty} r e^{2(r-R)}(1 - a(r))$, and static energy $E_\infty(R)$, decreasing monotonically from $s_\infty(0.5) = 3.2936$ toward $s_\infty(\infty) = 1$ (since $a'(0^+) = 1$ on the 1D half-line). For finite $g > 2$, Robin matching yields $a(R; g) \approx s_\infty(R) / \big(\kappa \coth(\kappa R) - 1/R + s_\infty(R)\big)$ with $\kappa = \sqrt{g - 2}$, converging to $s_\infty(R)/\sqrt{g}$ as $g \to \infty$.
 
-**Proof & Certificates.** For $x > 0$, the first integral $\frac{1}{2}(a')^2 - \frac{1}{2}(a^2 - 1)^2 = 0$ gives $(a')^2 = (1 - a^2)^2$. For $x < 0$ and $g \ge 2$, the first integral with $a(-\infty)=0$ gives $(a')^2 = a^4 + (g - 2)a^2$; equating $(a')^2$ at $x=0$ yields $a_s = 1/\sqrt{g}$. For $0 \le g \le 2$, the first integral with $a(-\infty) = \sqrt{1 - g/2}$ gives $(a')^2 = (a^2 - 1 + g/2)^2$, equating to $(1-a^2)^2$ at $x=0$ yields $a_s = \sqrt{1 - g/4}$. All SymPy ODE residuals, $C^1$ limits, and series expansions (`1 - g/8 - g^2/128`) vanish identically in `certify_theorems.py`. Cross-check at $R=10$: $a_s(g=4) = 0.537671$ (vs. 1D `0.500000`) and $a_s(g=100) = 0.112026$ (vs. 1D `0.100000`).
+**Proof & Certificates.** For $x > 0$, the first integral $\frac{1}{2}(a')^2 - \frac{1}{2}(a^2 - 1)^2 = 0$ gives $(a')^2 = (1 - a^2)^2$. For $x < 0$ and $g \ge 2$, the first integral with $a(-\infty)=0$ gives $(a')^2 = a^4 + (g - 2)a^2$; equating $(a')^2$ at $x=0$ yields $a_s = 1/\sqrt{g}$. For $0 \le g \le 2$, the first integral with $a(-\infty) = \sqrt{1 - g/2}$ gives $(a')^2 = (a^2 - 1 + g/2)^2$, equating to $(1-a^2)^2$ at $x=0$ yields $a_s = \sqrt{1 - g/4}$. All SymPy ODE residuals, $C^1$ limits, linearized Regime-B joint-limit series, and weak-coupling series (`1 - g/8 - g^2/128`) vanish identically in `certify_theorems.py`. Cross-check at $R=10$ (`800/1800` grid, interior $g(R^-)$ endpoint): $a_s(g=4) = 0.537679$ (vs. 1D `0.500000`) and $a_s(g=100) = 0.112054$ (vs. 1D `0.100000`).
+
+**Full nonlinear 3D PDE joint-limit check along $d'/R = (R/d)^2$ ($\epsilon_1 = \epsilon_2^2$, `800/1800` grid, `g = (R/d)^{-6}`):**
+
+| $R/d$ | $\epsilon_1 = d'/R$ | $g$ | $a(R)$ | $a(R)/\epsilon_1$ | $(a(R)-\epsilon_1)/(\epsilon_1 R/d)$ | $(a(R)-\epsilon_1)/\epsilon_1^2$ |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0.25 | 0.0625 | 4096.0 | 0.083300 | 1.33280 | 1.3312 | 5.325 |
+| 0.20 | 0.0400 | 15625.0 | 0.051173 | 1.27933 | 1.3966 | 6.983 |
+| 0.15 | 0.0225 | 87791.5 | 0.027455 | 1.22024 | 1.4683 | 9.789 |
+| 0.10 | 0.0100 | 1000000.0 | 0.011554 | 1.15537 | 1.5537 | 15.537 |
+| 0.05 | 0.0025 | 64000000.0 | 0.002708 | 1.08332 | 1.6664 | 33.329 |
 
 | $R$ | $s_\infty(R)$ | $R\,s_\infty(R)$ | $C_\infty(R)$ | $C_\infty(R)/R$ | $E_\infty(R)$ | $E_\infty/(4\pi R^2)$ | BVP res. | 40-dps ODE chk |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -41,20 +61,20 @@ For contrast against Dai, Minic, and Stojkovic (DMS, `arXiv:2105.01894v2`, JHEP 
 | 6.0 | 1.21540199 | 7.292412 | 10.860609 | 1.810101 | 345.4694 | 0.763655 | `2.08e-10` | `2.60e-06` |
 | 10.0 | 1.13069672 | 11.306967 | 18.742178 | 1.874218 | 911.2942 | 0.725185 | `3.83e-10` | `2.55e-06` |
 
-**Finite-$g$ screening at $R = 2$ (vs. asymptotic Robin formula):**
+**Finite-$g$ screening at $R = 2$ (`800/1800` grid, interior $g(R^-)$ endpoint, vs. asymptotic Robin formula):**
 
 | $g$ | $a(0)$ | $a(R)$ | $E_{\rm static}$ | $s_\infty/\sqrt{g}$ | $a(R)/a_{\rm Robin}(R)$ |
 | --- | --- | --- | --- | --- | --- |
-| 0.4 | 0.90729194 | 0.96234375 | 6.2751 | — | — |
-| 2 | 0.52520936 | 0.81421378 | 23.8468 | — | — |
-| 4 | 0.20255336 | 0.66574726 | 34.5042 | 0.810175 | 1.04544 |
-| 12 | 0.00953976 | 0.42342407 | 46.7768 | 0.467755 | 1.11913 |
-| 30 | 0.00014928 | 0.27843479 | 53.1004 | 0.295834 | 1.10179 |
-| 100 | 0.00000002 | 0.15685561 | 58.1706 | 0.162035 | 1.06676 |
-| 1000 | 0.00000000 | 0.05071465 | 62.5158 | 0.051240 | 1.02382 |
-| 10000 | 0.00000000 | 0.01613869 | 63.9235 | 0.016203 | 1.00706 |
+| 0.4 | 0.90729194 | 0.96234363 | 6.2757 | — | — |
+| 2 | 0.52520970 | 0.81421358 | 23.8488 | — | — |
+| 4 | 0.20255390 | 0.66574773 | 34.5067 | 0.810175 | 1.04544 |
+| 12 | 0.00953959 | 0.42342685 | 46.7794 | 0.467755 | 1.11913 |
+| 30 | 0.00014925 | 0.27843909 | 53.1030 | 0.295834 | 1.10181 |
+| 100 | 0.00000002 | 0.15686116 | 58.1732 | 0.162035 | 1.06680 |
+| 1000 | 0.00000000 | 0.05072216 | 62.5187 | 0.051240 | 1.02398 |
+| 10000 | 0.00000000 | 0.01614866 | 63.9275 | 0.016203 | 1.00768 |
 
-Half-suppression couplings $g_{1/2}(R)$ where $a(0) = 0.5$: `R=0.5 → 11.019637`, `1.0 → 4.126436`, `2.0 → 2.114296`, `4.0 → 1.582757`, `6.0 → 1.514111`.
+Half-suppression couplings $g_{1/2}(R)$ where $a(0) = 0.5$: `R=0.5 → 11.019670`, `1.0 → 4.126443`, `2.0 → 2.114297`, `4.0 → 1.582757`, `6.0 → 1.514111`.
 
 ---
 
@@ -84,7 +104,9 @@ Half-suppression couplings $g_{1/2}(R)$ where $a(0) = 0.5$: `R=0.5 → 11.019637
 
 **Note:** For `R=2` PDE runs, `solver_pc1289.cpp` evaluates `far_z` at `r_far = min(R+10, (Nr-8)h) = 12.0`, i.e., $L/R = 6.0$, where the static maximum is $z_{\rm crit}/R = 2.067141$ ($\alpha_{\rm crit} = 28.9010^\circ$ from $+z$, equivalent to $\theta_{\rm crit} = 180^\circ - \alpha_{\rm crit} = 151.0990^\circ$ from the upstream $-z$ pole).
 
-**Exact 1D spherical static DMS solutions ($a(+\infty) = +1$, `certify_theorems.py`):** Solving $a'' + \frac{2}{r}a' = 2(a^2-1)a + g(r)(a+1)$ with $a'(0)=0$ and $a(+\infty)=+1$ on the stretched non-uniform radial grid gives the supercritical bound negative-core bubble at $R=2, g=4$ ($a(0) = -0.944558$, $a(R) = -0.034056$, closed zero-crossing radius $r_0 = 2.020884$, $E_{\rm ball}(R+4) = 94.960994$, residual `2.581e-11`) and the positive critical equilibrium at $R=1.5, g=0.5=g_c$ ($a(0) = +0.777006$, $a(R) = +0.910538$, no zero crossing, $E_{\rm ball}(R+4) = 13.129342$, residual `9.605e-10`).
+**Numerical 1D spherical static DMS equilibria ($a(+\infty) = +1$, `certify_theorems.py`):** Solving $a'' + \frac{2}{r}a' = 2(a^2-1)a + g(r)(a+1)$ with $a'(0)=0$ and $a(+\infty)=+1$ on three stretched radial grids (`400/900`, `800/1800`, `1600/3600`)—using the **interior** matter density $g(R^-)=g$ at the inner integral's endpoint $r=R$, separate one-sided gradients on $[0, R]$ and $[R, r_{\max}]$, and `CubicSpline` exterior integration **exactly through $R+4$**—yields (reported at grid-supported precision):
+- **$R=2, g=4$ (bound negative core):** $a(0) = -0.944558$, $a(R) = -0.03405$, zero crossing $r_0 = 2.02088$, $E_{\rm tot} = 94.9979$, $E_{\rm ball}(R+4) = 94.9979$ (`800/1800` vs. `1600/3600` diff `4.56e-4`; $O(h^2)$ Richardson `94.9978`; `1600/3600` residual `5.49e-10`).
+- **$R=1.5, g=0.5 = g_c$ (positive critical equilibrium):** $a(0) = +0.777006$, $a(R) = +0.91054$, no zero crossing, $E_{\rm tot} = 13.1373$, $E_{\rm ball}(R+4) = 13.1373$ (`800/1800` vs. `1600/3600` diff `1.6e-5`; Richardson `13.1373`; `1600/3600` residual `7.73e-9`).
 
 ---
 
@@ -251,7 +273,9 @@ At low speeds, the sphere's static field depression attracts the wall before con
 
 ### 7.3 Optical-Clock Angular & Altitude Signals (`R=2, g=4, v=0.25, h=0.10`, Equal Window $t \in [-32, 52]$, $\text{pad}=48$) and PREM Earth Comparison
 
-Off-axis rear latitudes experience **signal amplification and dramatic pulse broadening**: over the exact equal window $t \in [-32, 52]$ ($\text{pad}=48$, `unif_eqprem_R2_g4.0` vs. `prem_R2_g4.0`), at $120^\circ$ ($30^\circ$ behind the equator) $D = 9.156$ (`1.182x` $D_{\rm free}$, `FWHM = 21.344`) for uniform density and **`10.282` (`1.327x` $D_{\rm free}$)** for PREM Earth. At GPS altitude ($4.17\,R$ downstream), the wall reforms to $D = 6.633$ (`0.856x` $D_{\rm free}$, `FWHM = 5.838`) with delay `+2.81` (vs. `+13.13` at the surface).
+Off-axis rear latitudes experience **transient signal amplification and dramatic pulse broadening** using the per-probe baseline $\delta_p(t) = a_{{\rm start},p}^2 - a_p(t)^2$ for **both** $D_{\rm sim}$ and FWHM: over the exact equal window $t \in [-32, 52]$ ($\text{pad}=48$, `unif_eqprem_R2_g4.0` vs. `prem_R2_g4.0`), at $120^\circ$ ($30^\circ$ behind the equator) $D_{\rm sim} = 9.156$ (`1.182x` $D_{\rm free}$, `FWHM = 21.344`) for uniform density and **`10.282` (`1.327x` $D_{\rm free}$)** for PREM Earth. At GPS altitude ($4.17\,R$ downstream), the wall reforms to $D_{\rm sim} = 6.633$ (`0.856x` $D_{\rm free}$, `FWHM = 5.838`) with delay `+2.81` (vs. `+13.13` at the surface).
+
+*(Baseline sensitivity note: At the downstream pole for $R=2, g=4$, uniform starts more strongly screened [$a_{\rm start}^2 = 0.4429$] than PREM [$a_{\rm start}^2 = 0.5167$]. Integrating the vacuum-referenced shift $1 - a^2$ over $t \in [-32, 52]$ adds static offsets $(1 - a_{\rm start}^2)\times 84 = 46.80$ [uniform] vs. $40.60$ [PREM], yielding $51.62$ [uniform] vs. $45.94$ [PREM]—i.e. **`-11.01%`**, reversing the **`+10.62%`** transient $D_{\rm sim}$ effect. All dose, FWHM, and PREM/uniform comparisons below consistently use the local baseline $a_{\rm start}^2 - a(t)^2$.)*
 
 | Probe | Unif. $t_0$ | Unif. $D$ | Unif. FWHM | PREM $t_0$ | PREM $D$ | PREM FWHM |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -294,19 +318,19 @@ Matched free-propagation controls verify $\max|u_{\rm free}| = 0$ identically fo
 
 ### 7.5 Asymmetric DMS Contrast (`I = (a+1)^2`) vs. Stadnik Remnant Ringdown (`I = a^2`)
 
-In the symmetric Stadnik model (`Suite E`), excess energy near the sphere decays to $<0.25\%$ of peak across every tested case (`9.46e-5` at $R=2, g=4, t_{\rm end}=72$). By contrast, in the asymmetric DMS model at $g = 4 \gg g_c = 1/2$, the rear $a=+1$ vacuum wraps around and collides at the downstream pole first (`t_dn = 49.78 < t_eq = 55.12 < t_up = 57.16` at $h=0.125$), and **sign-aware contour diagnostics through `t = 120`** (`results_rev1.json`, strictly causal `pad = 72`, `margin = +6.0`, verified at both $h = 0.125$ and $h = 0.10$) confirm that a **closed negative-field core persists inside a strongly positive exterior**, oscillating smoothly around the exact static 1D spherical DMS bound bubble ($a(0) = -0.9446$, $a(R) = -0.0341$, $r_0 = 2.0209$, $E_{\rm ball}(R+4) = 94.9610$):
+In the symmetric Stadnik model (`Suite E`), excess energy near the sphere decays to $<0.25\%$ of peak across every tested case (`9.46e-5` at $R=2, g=4, t_{\rm end}=72$). By contrast, in the asymmetric DMS model at $g = 4 \gg g_c = 1/2$, the rear $a=+1$ vacuum wraps around and collides at the downstream pole first (`t_dn = 49.78 < t_eq = 55.12 < t_up = 57.16` at $h=0.125$), and **sign-aware contour diagnostics through `t = 120`** (`results_rev1.json`, strictly causal `pad = 72`, `margin = +6.0`, verified at both $h = 0.125$ and $h = 0.10$) confirm that a **closed negative-field core persists inside a strongly positive exterior**, oscillating smoothly around the numerical 1D spherical static DMS bound bubble ($a(0) = -0.944558$, $a(R) = -0.03405$, $r_0 = 2.02088$, $E_{\rm ball}(R+4) = 94.9979$, Richardson `94.9978`):
 
-- **Closed single-loop $a=0$ contour (`17/17` consecutive snapshots from `t = 56.01` to `t = 120.00` at $h=0.125$, and `9/9` from `t = 60.01` to `t = 120.00` at $h=0.10$):** Every one of the 37 polar rays ($\theta = 0^\circ, 5^\circ, \dots, 180^\circ$) crosses $a = 0$ **exactly once** inside $[0, R+6]$, defining a single closed zero contour $r_0(\theta) \in [1.848, 2.240]$ ($h=0.125$; $[1.877, 2.171]$ at $h=0.10$) ringing around $r_0^{\rm stat} = 2.0209$.
-- **Negative core & strongly positive exterior:** The inner core $r \le 0.9 R$ remains strictly negative at all `19/19` snapshots (`core_09R_max_a` $\in [-0.3310, -0.1172]$; $a(0) \in [-0.9669, -0.9255]$). Because $r_0^{\rm stat} = 2.0209$ sits only $0.021$ outside $r = R = 2$, surface breathing swings $r_0(\theta)$ slightly inside $R$, so $\max_{r \le R} a$ oscillates in $[-0.0658, +0.2084]$ (`core_all_neg = True` on `5/19` closed snapshots while $r \le 0.9 R$ is strictly negative on `19/19`). Outside, the shell at $R + 0.25$ is already strictly positive at `t=120` (`min a = +0.260`), rising to `+0.520` at $R+0.5$, `+0.972` at $R+2.0$, and `+0.9990` at $R+12.0$ while the planar wall recedes to `far_z = 28.41` (with `max_shell_min_a >= +0.9922` at every snapshot $t \ge 56$).
-- **Energy relaxation:** $E_{\rm ball}(R+4)$ decreases from peak `176.18` to `97.14` (`t=64`), `96.52` (`t=100`), and **`96.33`** (`t=120`, $h=0.125$; **`96.36`** at $h=0.10$)—only `1.37` (`0.78%` of peak) above the exact static bound-bubble energy `94.9610`.
-- **Spinodal control (`g = 0.5 = g_c`, `dms_R15_g05_v015_sign`):** Zero crossings vanish on all 37 rays by `t=60`, ending at $a(0) = +0.7772$, $a(R) = +0.9085$, and $E_{\rm ball} = 13.1479$—matching the exact positive static equilibrium (`a(0)=+0.7770`, `a(R)=+0.9105`, `E_ball=13.1293`, no negative core), rather than a trapped bubble.
+- **Closed single-loop $a=0$ contour (`17/17` consecutive snapshots from `t = 56.01` to `t = 120.00` at $h=0.125$, and `9/9` from `t = 60.01` to `t = 120.00` at $h=0.10$):** Every one of the 37 polar rays ($\theta = 0^\circ, 5^\circ, \dots, 180^\circ$) crosses $a = 0$ **exactly once** inside $[0, R+6]$, defining a single closed zero contour $r_0(\theta) \in [1.848, 2.240]$ ($h=0.125$; $[1.877, 2.171]$ at $h=0.10$) ringing around $r_0^{\rm stat} = 2.02088$.
+- **Negative core & strongly positive exterior:** The inner core $r \le 0.9 R$ remains strictly negative at all `19/19` snapshots (`core_09R_max_a` $\in [-0.3310, -0.1172]$; $a(0) \in [-0.9669, -0.9255]$). Because $r_0^{\rm stat} = 2.02088$ sits only $0.021$ outside $r = R = 2$, surface breathing swings $r_0(\theta)$ slightly inside $R$, so $\max_{r \le R} a$ oscillates in $[-0.0658, +0.2084]$ (`core_all_neg = True` on `5/19` closed snapshots while $r \le 0.9 R$ is strictly negative on `19/19`). Outside, the shell at $R + 0.25$ is already strictly positive at `t=120` (`min a = +0.260`), rising to `+0.520` at $R+0.5$, `+0.972` at $R+2.0$, and `+0.9990` at $R+12.0$ while the planar wall recedes to `far_z = 28.41` (with `max_shell_min_a >= +0.9922` at every snapshot $t \ge 56$).
+- **Energy relaxation:** $E_{\rm ball}(R+4)$ decreases from peak `176.18` to `97.14` (`t=64`), `96.52` (`t=100`), and **`96.33`** (`t=120`, $h=0.125$; **`96.36`** at $h=0.10$)—only `1.33` (`0.75%` of peak; `1.36` / `0.77%` at $h=0.10$) above the numerical static bound-bubble energy `94.9979` (and `2.11` / `1.20%` above it at `t=65`).
+- **Spinodal control (`g = 0.5 = g_c`, `dms_R15_g05_v015_sign`):** Zero crossings vanish on all 37 rays by `t=60`, ending at $a(0) = +0.7772$, $a(R) = +0.9085$, and $E_{\rm ball} = 13.1479$—only `0.0106` (`0.008%` of peak) above the numerical positive static equilibrium (`a(0)=+0.777006`, `a(R)=+0.91054`, `E_ball=13.1373`, no negative core), rather than a trapped bubble.
 
-| Run (window, $h$) | $R$ | $g$ | $v$ | $t_{\rm up}$ (crosses) | $t_{\rm center}$ (crosses) | $t_{\rm eq}$ (crosses) | $t_{\rm dn}$ (crosses) | $E_{\rm end} / E_{\rm peak}$ (vs. static $E$) |
+| Run (window, $h$) | $R$ | $g$ | $v$ | $t_{\rm up}$ (crosses) | $t_{\rm center}$ (crosses) | $t_{\rm eq}$ (crosses) | $t_{\rm dn}$ (crosses) | $E_{\rm end} / E_{\rm peak}$ (vs. static $E_{\rm ball}$) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `dms_R15_g05_v015` ($t_{\rm end}=70, 0.125$) | 1.5 | 0.5 | 0.15 | -9.04 (1) | 14.31 (1) | 9.36 (1) | 24.51 (1) | 13.15 / 129.91 (static `13.13`, positive) |
-| `dms_R2_g4_v025` ($t_{\rm end}=65, 0.125$) | 2 | 4 | 0.25 | 57.16 (5) | — (0) | 55.12 (6) | 49.78 (8) | 97.11 / 176.18 (static `94.96`, neg. core) |
-| `dms_R2_g4_v025_t120` ($t_{\rm end}=120, 0.125$) | 2 | 4 | 0.25 | 57.16 (13) | — (0) | 55.12 (14) | 49.78 (17) | 96.33 / 176.18 (static `94.96`, neg. core) |
-| `dms_R2_g4_v025_t120_h010` ($t_{\rm end}=120, 0.10$) | 2 | 4 | 0.25 | 56.91 (13) | — (0) | 54.81 (14) | 49.42 (17) | 96.36 / 176.29 (static `94.96`, neg. core) |
+| `dms_R15_g05_v015` ($t_{\rm end}=70, 0.125$) | 1.5 | 0.5 | 0.15 | -9.04 (1) | 14.31 (1) | 9.36 (1) | 24.51 (1) | 13.15 / 129.91 (static `13.1373`, positive) |
+| `dms_R2_g4_v025` ($t_{\rm end}=65, 0.125$) | 2 | 4 | 0.25 | 57.16 (5) | — (0) | 55.12 (6) | 49.78 (8) | 97.11 / 176.18 (static `94.9979`, neg. core) |
+| `dms_R2_g4_v025_t120` ($t_{\rm end}=120, 0.125$) | 2 | 4 | 0.25 | 57.16 (13) | — (0) | 55.12 (14) | 49.78 (17) | 96.33 / 176.18 (static `94.9979`, neg. core) |
+| `dms_R2_g4_v025_t120_h010` ($t_{\rm end}=120, 0.10$) | 2 | 4 | 0.25 | 56.91 (13) | — (0) | 54.81 (14) | 49.42 (17) | 96.36 / 176.29 (static `94.9979`, neg. core) |
 
 **Selected sign-aware contour snapshots (`dms_R2_g4_v025_t120`, $h=0.125$, `pad=72`, strictly causal):**
 
@@ -361,5 +385,5 @@ All three cited sources were inspected directly across every arXiv version (`200
 1. **Galactic-speed regime ($v \sim 10^{-3}c$):** Direct explicit PDE simulation at $v \sim 10^{-3}c$ requires $\sim 10^3\times$ longer physical windows than $v \in [0.08, 0.92]c$; this work uses the exact orthogonal catenoid saddle-node family (Theorem 2) solely as a **static analogy** (zero-thickness minimal surface on a hard sphere, without justifying a dynamical bound on crossing time or detachment) and leaves direct $v = 10^{-3}c$ PDE evolution open.
 2. **No gravity, rotation, or back-reaction:** Earth is treated as a static, non-rotating, non-self-gravitating spherically symmetric matter distribution (uniform or PREM) with no back-reaction of the scalar force on matter.
 3. **Single-wall encounters & fixed axial geometry:** Only axisymmetric single-wall collisions (planar, concave contracting, convex expanding) are simulated; off-axis/oblique curved walls, wall–wall junctions, and cosmological network formation are not included.
-4. **Model-dependent clock observable:** Clock doses assume pure quadratic coupling $\Delta\nu/\nu \propto 1 - a^2$ without detector-specific atomic sensitivity factors $K_\alpha, K_e, K_q$ or finite clock-averaging bandwidth.
+4. **Model-dependent clock observable:** Simulated doses and pulse widths (FWHM) integrate the transient baseline $a_{{\rm start},p}^2 - a_p(t)^2$ at each probe (reducing to $1 - a^2$ in vacuum) without detector-specific atomic sensitivity factors $K_\alpha, K_e, K_q$ or finite clock-averaging bandwidth; vacuum-referenced $\int(1 - a^2)\,dt$ adds the static screening offset $(1 - a_{{\rm start},p}^2)(t_{\rm end} - t_{\rm start})$ and reverses the downstream PREM comparison at $R=2, g=4$ (§7.3).
 5. **Energy residual transparency:** While the free-wall control preserves energy to `1.83e-14`, the perturbation-form scattering run without sponge shows a `0.569%` ($h=0.15$) $O(h^2)$ cross-term residual (`1.678%` at $h=0.25$, `0.278%` on `pad=58`).

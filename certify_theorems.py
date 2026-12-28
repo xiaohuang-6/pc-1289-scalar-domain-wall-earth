@@ -314,44 +314,36 @@ def certify_theorem1():
             "mp_ode_chk_diff": float(f"{ode_diff:.3e}"),
         }
 
-    def shoot_finite_g(Rval: float, gval: float):
-        """Exact nonlinear 3D spherical symmetron profile via Newton on stretched non-uniform grid."""
+    def shoot_finite_g(Rval: float, gval: float, Nin: int = 800, Nout: int = 1800):
+        """Numerical 3D spherical symmetron profile via Newton on stretched non-uniform grid.
+        Uses interior matter density gval at the inner integral's endpoint r = R and
+        separate one-sided gradients on [0, R] and [R, rmax]."""
         import numpy as np
         from scipy.linalg import solve_banded
         R_f = float(Rval)
-        L_in = R_f
         L_out = 18.0
-        Nin = 400
-        Nout = 900
         xi_in = np.linspace(0.0, 1.0, Nin + 1)
-        # cluster inside near R: r_in = R * (1 - (1-xi)^1.5)
         r_in = R_f * (1.0 - (1.0 - xi_in) ** 1.6)
         xi_out = np.linspace(0.0, 1.0, Nout + 1)
         r_out = R_f + L_out * (0.25 * xi_out + 0.75 * xi_out**2)
         r = np.concatenate([r_in[:-1], r_out])  # r[Nin] == R_f exactly!
         N = len(r) - 1
-        # w(r) = r * a(r), w(0) = 0, w(rmax) = rmax, g_arr has jump at index Nin:
-        # Handle jump at r=R by exact one-sided C^1 matching of w'(R-) = w'(R+)!
-        w = r * (1.0 - 0.5 * np.exp(-np.maximum(0.0, r - R_f)))
-        w[0] = 0.0
-        w[-1] = r[-1]
-        # Build piecewise 3-point FD away from Nin, and 2nd-order C1 matching at Nin
         hm = r[1:-1] - r[:-2]
         hp = r[2:] - r[1:-1]
         cm = 2.0 / (hm * (hm + hp))
         cc = -2.0 / (hm * hp)
         cp = 2.0 / (hp * (hm + hp))
         g_vec = np.where(r[1:-1] < R_f, float(gval), 0.0)
-        # Interface Nin is index j = Nin - 1 in interior array: use exact integral balance across [R-hm/2, R+hp/2]
-        # (w_p - w_0)/hp - (w_0 - w_m)/hm = (hm/2)*rhs_in + (hp/2)*rhs_out
         j_int = Nin - 1
         hm_j, hp_j = hm[j_int], hp[j_int]
         havg = 0.5 * (hm_j + hp_j)
-        # divide by havg -> same cm, cc, cp! And g_eff = (hm_j/2 * g + hp_j/2 * 0) / havg
         g_vec[j_int] = float(gval) * (0.5 * hm_j / havg)
 
+        w = r * (1.0 - 0.5 * np.exp(-np.maximum(0.0, r - R_f)))
+        w[0] = 0.0
+        w[-1] = r[-1]
         max_res = 0.0
-        for _ in range(40):
+        for _ in range(50):
             wi = w[1:-1]
             ri = r[1:-1]
             ai = wi / ri
@@ -366,28 +358,26 @@ def certify_theorem1():
             dw = solve_banded((1, 1), ab, -F)
             w[1:-1] += np.clip(dw, -0.5 * ri, 0.5 * ri)
             w[1:-1] = np.maximum(w[1:-1], 1e-15)
-        # Extract a(0), a(R), E_static
-        a_0 = float(w[1] / r[1])  # quadratic correction small since r[1] ~ 1e-3
-        # better: 3-point even fit for w(r) = a0*r + c*r^3
         Amat = np.array([[r[1], r[1] ** 3], [r[2], r[2] ** 3]])
         a_0 = float(np.linalg.solve(Amat, [w[1], w[2]])[0])
         a_R = float(w[Nin] / r[Nin])
         a_arr = np.concatenate([[a_0], w[1:] / r[1:]])
-        ap = np.gradient(a_arr, r, edge_order=2)
-        g_full = np.where(r < R_f, float(gval), 0.0)
-        e_dens = 4.0 * math.pi * r**2 * (0.5 * ap**2 + 0.5 * (a_arr**2 - 1.0) ** 2 + 0.5 * g_full * a_arr**2)
-        # Integrate separately on [0, R] and [R, rmax] to respect jump in g
-        E_in = float(np.trapezoid(e_dens[: Nin + 1], r[: Nin + 1]))
-        # right endpoint uses g=0
-        e_R_out = 4.0 * math.pi * R_f**2 * (0.5 * ap[Nin] ** 2 + 0.5 * (a_R**2 - 1.0) ** 2)
-        e_out_arr = e_dens[Nin:].copy(); e_out_arr[0] = e_R_out
-        E_out = float(np.trapezoid(e_out_arr, r[Nin:]))
+        r_in_g, a_in_g = r[: Nin + 1], a_arr[: Nin + 1]
+        r_out_g, a_out_g = r[Nin:], a_arr[Nin:]
+        ap_in = np.gradient(a_in_g, r_in_g, edge_order=2)
+        ap_out = np.gradient(a_out_g, r_out_g, edge_order=2)
+        # Interior integrand includes g(R-) = gval at the endpoint r = R
+        e_in = 4.0 * math.pi * r_in_g**2 * (0.5 * ap_in**2 + 0.5 * (a_in_g**2 - 1.0) ** 2 + 0.5 * float(gval) * a_in_g**2)
+        # Exterior integrand has g(R+) = 0 at the endpoint r = R
+        e_out = 4.0 * math.pi * r_out_g**2 * (0.5 * ap_out**2 + 0.5 * (a_out_g**2 - 1.0) ** 2)
+        E_in = float(np.trapezoid(e_in, r_in_g))
+        E_out = float(np.trapezoid(e_out, r_out_g))
         return {
             "R": Rval,
             "g": gval,
             "a_center": round(a_0, 10),
             "a_surface": round(a_R, 10),
-            "E_static": round(E_in + E_out, 8),
+            "E_static": round(E_in + E_out, 6),
             "max_residual": float(f"{max_res:.3e}"),
         }
 
@@ -430,6 +420,33 @@ def certify_theorem1():
     g_half_center = {str(rv): find_g_at_center(rv, 0.5) for rv in [0.5, 1.0, 2.0, 4.0, 6.0]}
     g_tenth_center = {str(rv): find_g_at_center(rv, 0.1) for rv in [0.5, 1.0, 2.0, 4.0, 6.0]}
 
+    # Joint screening limit analysis for Regime B (d'/R -> 0 and R/d -> 0 jointly):
+    # Linearized Stadnik Eq. (A19)-(A20): a(R) = e1*(1 + 2*e2)/(1 + 2*e1*e2) + O(exp(-2/e1)),
+    # with e1 = d'/R, e2 = R/d (so e1*e2 = d'/d). Exterior Yukawa term yields 2*e1*e2 = 2*d'/d,
+    # strictly larger than e1^2 along e1 = e2^2 (where a(R) - e1 = 2*e2^3 - 2*e2^5 + ...).
+    e1, e2 = sp.symbols("e1 e2", positive=True)
+    aR_lin_asym = e1 * (1 + 2 * e2) / (1 + 2 * e1 * e2)
+    aR_lin_diff = sp.simplify(aR_lin_asym - e1)
+    assert sp.simplify(aR_lin_diff - 2 * e1 * e2 * (1 - e1) / (1 + 2 * e1 * e2)) == 0
+    aR_path_ser = sp.series(aR_lin_asym.subs(e1, e2**2) - e2**2, e2, 0, 6).removeO()
+    assert sp.simplify(aR_path_ser - (2 * e2**3 - 2 * e2**5)) == 0
+
+    joint_limit_nonlinear = []
+    for R_d in [0.25, 0.20, 0.15, 0.10, 0.05]:
+        e1_val = R_d**2
+        g_val = R_d ** (-6)
+        row_jl = shoot_finite_g(R_d, g_val, Nin=800, Nout=1800)
+        rem_jl = row_jl["a_surface"] - e1_val
+        joint_limit_nonlinear.append({
+            "R_over_d": R_d,
+            "dp_over_R": round(e1_val, 6),
+            "g": round(g_val, 1),
+            "a_R": row_jl["a_surface"],
+            "a_R_over_e1": round(row_jl["a_surface"] / e1_val, 6),
+            "rem_over_e1_e2": round(rem_jl / (e1_val * R_d), 6),
+            "rem_over_e1_sq": round(rem_jl / (e1_val**2), 6),
+        })
+
     # Exact 80-dps Arb certificates for key Theorem 1 numbers
     arb_D_free_025 = 2 * (flint.arb(1) - flint.arb("0.25") ** 2).sqrt() / flint.arb("0.25")
     arb_D_free_055 = 2 * (flint.arb(1) - flint.arb("0.55") ** 2).sqrt() / flint.arb("0.55")
@@ -448,6 +465,9 @@ def certify_theorem1():
         "stadnik_A26_rel_err_50dps": mp.nstr(B_s_rel_err, 6),
         "stadnik_A27_rel_err_50dps": mp.nstr(C_s_rel_err, 6),
         "stadnik_A28_rel_err_50dps": mp.nstr(D_s_rel_err, 6),
+        "lin_joint_limit_diff": "2*e1*e2*(1 - e1)/(1 + 2*e1*e2)",
+        "lin_joint_limit_path_e1_eq_e2sq": "2*e2^3 - 2*e2^5",
+        "joint_limit_nonlinear_check": joint_limit_nonlinear,
         "hard_sphere_table": hs_table,
         "finite_g_R2_table": fg_R2,
         "finite_g_R10_g4_vs_1d_05": fg_R10_g4,
@@ -572,18 +592,22 @@ def certify_theorem2():
     # Unpinned far wall + static slab has energy = 4/3 + 4/3 = 8/3!
     # Therefore exact 1D pinning energy Delta E_pin(g=inf, R) = sigma_0 = 4/3 (EXACT, independent of R!).
 
-    # 2F. Exact 1D spherical static DMS solutions with exterior a(+inf)=+1
+    # 2F. Numerical 1D spherical static DMS equilibria with exterior a(+inf)=+1
     # a'' + (2/r) a' = 2(a^2 - 1)a + g(r)(a + 1), a'(0) = 0, a(+inf) = +1
-    def solve_dms_static_1d(Rval: float, gval: float):
+    # Uses interior matter density g(R-) = gval at the inner integral's endpoint r = R,
+    # separate one-sided gradients on [0, R] and [R, rmax], exact exterior integration
+    # through R + 4.0 via CubicSpline, and 3-grid refinement (400/900, 800/1800, 1600/3600)
+    # to report values at supported precision.
+    def solve_dms_static_1d_grid(Rval: float, gval: float, Nin: int, Nout: int):
         import numpy as np
+        from scipy.interpolate import CubicSpline
         from scipy.linalg import solve_banded
         R_f = float(Rval)
         L_out = 18.0
-        Nin, Nout = 400, 900
         r_in = R_f * (1.0 - (1.0 - np.linspace(0.0, 1.0, Nin + 1)) ** 1.3)
         xi_out = np.linspace(0.0, 1.0, Nout + 1)
         r_out = R_f + L_out * (0.25 * xi_out + 0.75 * xi_out**2)
-        r = np.concatenate([r_in[:-1], r_out])
+        r = np.concatenate([r_in[:-1], r_out])  # r[Nin] == R_f
         N = len(r) - 1
         hm = r[1:-1] - r[:-2]
         hp = r[2:] - r[1:-1]
@@ -598,7 +622,7 @@ def certify_theorem2():
         w[0] = 0.0
         w[-1] = r[-1]
         max_res = 0.0
-        for _ in range(60):
+        for _ in range(80):
             wi, ri = w[1:-1], r[1:-1]
             ai = wi / ri
             F = cm * w[:-2] + cc * wi + cp * w[2:] - 2.0 * wi * (ai * ai - 1.0) - g_vec * (wi + ri)
@@ -614,26 +638,65 @@ def certify_theorem2():
         Amat = np.array([[r[1], r[1] ** 3], [r[2], r[2] ** 3]])
         a0 = float(np.linalg.solve(Amat, [w[1], w[2]])[0])
         a_arr = np.concatenate([[a0], w[1:] / r[1:]])
-        ap = np.gradient(a_arr, r, edge_order=2)
-        g_full = np.where(r < R_f, float(gval), 0.0)
-        e_dens = 4.0 * math.pi * r**2 * (0.5 * ap**2 + 0.5 * (a_arr**2 - 1.0) ** 2 + 0.5 * g_full * (a_arr + 1.0) ** 2)
-        E_in = float(np.trapezoid(e_dens[: Nin + 1], r[: Nin + 1]))
-        e_out = e_dens[Nin:].copy()
-        e_out[0] = 4.0 * math.pi * R_f**2 * (0.5 * ap[Nin] ** 2 + 0.5 * (a_arr[Nin] ** 2 - 1.0) ** 2)
-        E_out = float(np.trapezoid(e_out, r[Nin:]))
-        mask_b = r <= R_f + 4.0
-        E_ball = float(np.trapezoid(e_dens[mask_b], r[mask_b]))
+        r_in_g, a_in_g = r[: Nin + 1], a_arr[: Nin + 1]
+        r_out_g, a_out_g = r[Nin:], a_arr[Nin:]
+        ap_in = np.gradient(a_in_g, r_in_g, edge_order=2)
+        ap_out = np.gradient(a_out_g, r_out_g, edge_order=2)
+        # Interior integral with g(R-) = gval everywhere on [0, R], including endpoint R
+        e_in = 4.0 * math.pi * r_in_g**2 * (0.5 * ap_in**2 + 0.5 * (a_in_g**2 - 1.0) ** 2 + 0.5 * float(gval) * (a_in_g + 1.0) ** 2)
+        # Exterior integral with g(R+) = 0 everywhere on [R, rmax], integrated exactly through R + 4.0
+        e_out = 4.0 * math.pi * r_out_g**2 * (0.5 * ap_out**2 + 0.5 * (a_out_g**2 - 1.0) ** 2)
+        E_in = float(np.trapezoid(e_in, r_in_g))
+        E_out = float(np.trapezoid(e_out, r_out_g))
+        cs_e = CubicSpline(r_out_g, e_out)
+        r_b = r_out_g[r_out_g < R_f + 4.0]
+        r_b = np.append(r_b, R_f + 4.0)
+        E_out_4 = float(np.trapezoid(cs_e(r_b), r_b))
+        E_ball = E_in + E_out_4
         idx0 = np.where(np.diff(np.sign(a_arr)))[0]
         r0 = float(r[idx0[0]] + (r[idx0[0] + 1] - r[idx0[0]]) * (-a_arr[idx0[0]] / (a_arr[idx0[0] + 1] - a_arr[idx0[0]]))) if len(idx0) else None
         return {
+            "grid": f"{Nin}/{Nout}",
+            "a_center": a0,
+            "a_surface": float(a_arr[Nin]),
+            "r0_zero": r0,
+            "E_tot": E_in + E_out,
+            "E_ball_Rplus4": E_ball,
+            "max_residual": float(f"{max_res:.3e}"),
+        }
+
+    def solve_dms_static_1d(Rval: float, gval: float):
+        rows = [
+            solve_dms_static_1d_grid(Rval, gval, 400, 900),
+            solve_dms_static_1d_grid(Rval, gval, 800, 1800),
+            solve_dms_static_1d_grid(Rval, gval, 1600, 3600),
+        ]
+        f1, f2 = rows[-1], rows[-2]
+        # O(h^2) Richardson extrapolation from 800/1800 and 1600/3600
+        e_rich = f1["E_ball_Rplus4"] - (f2["E_ball_Rplus4"] - f1["E_ball_Rplus4"]) / 3.0
+        return {
             "R": Rval,
             "g": gval,
-            "a_center": round(a0, 8),
-            "a_surface": round(float(a_arr[Nin]), 8),
-            "r0_zero": round(r0, 8) if r0 is not None else None,
-            "E_tot": round(E_in + E_out, 6),
-            "E_ball_Rplus4": round(E_ball, 6),
-            "max_residual": float(f"{max_res:.3e}"),
+            "a_center": round(f1["a_center"], 6),
+            "a_surface": round(f1["a_surface"], 5),
+            "r0_zero": round(f1["r0_zero"], 5) if f1["r0_zero"] is not None else None,
+            "E_tot": round(f1["E_tot"], 4),
+            "E_ball_Rplus4": round(f1["E_ball_Rplus4"], 4),
+            "E_ball_Rplus4_rich": round(e_rich, 4),
+            "grid_diff_800_1600": round(abs(f2["E_ball_Rplus4"] - f1["E_ball_Rplus4"]), 6),
+            "max_residual": f1["max_residual"],
+            "grid_table": [
+                {
+                    "grid": rr["grid"],
+                    "a_center": round(rr["a_center"], 8),
+                    "a_surface": round(rr["a_surface"], 7),
+                    "r0_zero": round(rr["r0_zero"], 7) if rr["r0_zero"] is not None else None,
+                    "E_tot": round(rr["E_tot"], 6),
+                    "E_ball_Rplus4": round(rr["E_ball_Rplus4"], 6),
+                    "max_residual": rr["max_residual"],
+                }
+                for rr in rows
+            ],
         }
 
     dms_static_solutions = [

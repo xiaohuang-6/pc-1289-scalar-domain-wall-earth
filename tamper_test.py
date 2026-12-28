@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Adversarial tamper test suite for PC-1289 (27 targeted mutations)."""
+"""Adversarial tamper test suite for PC-1289 (29 targeted mutations)."""
 import json
 import os
 import shutil
@@ -67,6 +67,8 @@ def main():
         ("25_rev1_window_mismatch", lambda w: ((w / "manifest.json").unlink(), edit_json(w / "results_rev1.json", lambda r: r["unif_eq_prem_R2_t52"][0].update({"t_end": 48.0}))), "REV1_WINDOW_MISMATCH", False),
         ("26_rev1_dms_core_tamper", lambda w: ((w / "manifest.json").unlink(), edit_json(w / "results_rev1.json", lambda r: next(x for x in r["dms_sign_contours"] if x["label"] == "dms_R2_g4_v025_t120")["sign_contours"][-1].update({"core_09R_max_a": 0.5}))), "REV1_DMS_CORE_NOT_NEG", False),
         ("27_certs_catenoid_lr6_tamper", lambda w: ((w / "manifest.json").unlink(), edit_json(w / "results_certs.json", lambda c: next(x for x in c["theorem2_wetting_pinchoff"]["catenoid_saddle_node_table"] if x["L_over_R"] == 6.0).update({"z_crit_over_R": 2.10}))), "THM2_CATENOID_LR6_BAD", False),
+        ("28_certs_dms_old_energy_tamper", lambda w: ((w / "manifest.json").unlink(), edit_json(w / "results_certs.json", lambda c: next(x for x in c["theorem2_wetting_pinchoff"]["dms_static_solutions"] if x["R"] == 2.0).update({"E_ball_Rplus4": 94.961}))), "THM2_DMS_STAT_24_BAD", False),
+        ("29_certs_joint_limit_tamper", lambda w: ((w / "manifest.json").unlink(), edit_json(w / "results_certs.json", lambda c: c["theorem1_screening"]["joint_limit_nonlinear_check"][-1].update({"rem_over_e1_sq": 1.0}))), "THM1_JOINT_LIMIT_BAD", False),
     ]
     for name, mut, substr, opt in tests:
         run_tamper(name, mut, substr, opt, py_optimize_env=(name == "23_refuse_PYTHONOPTIMIZE"))
