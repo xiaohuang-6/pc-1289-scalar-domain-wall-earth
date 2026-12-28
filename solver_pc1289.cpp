@@ -58,6 +58,9 @@ struct Config {
     bool dump_ts = false;
     bool dump_contour = false;
     bool dump_static = false;
+    bool dump_sign_contour = false;
+    double sign_contour_tmin = 45.0;
+    double sign_contour_dt = 5.0;
     bool no_sponge = false;
     bool free_test = false;
     int relax_steps = 8000;
@@ -436,7 +439,7 @@ GeometryDiag measure_geometry(const std::vector<double>& a_tot, int Nr, int Nz, 
         }
         z_prev = z; v_prev = v;
     }
-    // Check a=0 crossing along circle of radius R + 0.25*h (just outside surface boundary layer)
+    // Check a=0 crossing along circle of radius R + 0.15 (just outside surface boundary layer)
     double rs = R + 0.15;
     const int NA = 360;
     int first_k = -1;
@@ -496,6 +499,123 @@ GeometryDiag measure_geometry(const std::vector<double>& a_tot, int Nr, int Nz, 
     return gd;
 }
 
+struct SignContourSnap {
+    double t = 0.0;
+    double core_a_center = 0.0;
+    double core_min_a = 0.0;
+    double core_max_a = 0.0;
+    double core_09R_max_a = 0.0;
+    bool core_all_neg = false;
+    double e_ball = 0.0;
+    double far_z = std::numeric_limits<double>::quiet_NaN();
+    std::vector<double> shell_ds;
+    std::vector<double> shell_min_a;
+    std::vector<double> shell_max_a;
+    double best_pos_shell_ds = std::numeric_limits<double>::quiet_NaN();
+    double best_strong_shell_ds = std::numeric_limits<double>::quiet_NaN();
+    double max_shell_min_a = -1e9;
+    bool closed_neg_core = false;
+    bool all_rays_single_cross = false;
+    double r0_min = std::numeric_limits<double>::quiet_NaN();
+    double r0_max = std::numeric_limits<double>::quiet_NaN();
+    double r0_up = std::numeric_limits<double>::quiet_NaN();
+    double r0_eq = std::numeric_limits<double>::quiet_NaN();
+    double r0_dn = std::numeric_limits<double>::quiet_NaN();
+    std::vector<double> r0_ray;
+    std::vector<int> ray_cross_cnt;
+};
+
+SignContourSnap measure_sign_contour(const std::vector<double>& a_tot, int Nr, int Nz, double h,
+                                     double zmin, double R, double sponge_w, double t_now,
+                                     double e_ball, double far_z) {
+    SignContourSnap sc;
+    sc.t = t_now;
+    sc.e_ball = e_ball;
+    sc.far_z = far_z;
+    sc.core_a_center = sample_field(a_tot, Nr, Nz, h, zmin, 0.0, 0.0);
+    double cmin = 1e9, cmax = -1e9, c09max = -1e9;
+    for (int i = 0; i < Nr; ++i) {
+        double ri = (i + 0.5) * h;
+        if (ri > R) break;
+        for (int j = 0; j < Nz; ++j) {
+            double zj = zmin + j * h;
+            double rho2 = ri * ri + zj * zj;
+            if (rho2 <= R * R) {
+                double av = a_tot[static_cast<size_t>(i) * Nz + j];
+                if (av < cmin) cmin = av;
+                if (av > cmax) cmax = av;
+                if (rho2 <= 0.81 * R * R && av > c09max) c09max = av;
+            }
+        }
+    }
+    sc.core_min_a = cmin;
+    sc.core_max_a = cmax;
+    sc.core_09R_max_a = c09max;
+    sc.core_all_neg = (cmax < 0.0);
+
+    double rmax_safe = Nr * h - sponge_w - 0.5;
+    std::vector<double> ds_list = {0.25, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, 8.0, 12.0};
+    for (double ds : ds_list) {
+        double rs = R + ds;
+        if (rs >= rmax_safe) continue;
+        double smin = 1e9, smax = -1e9;
+        const int NA = 180;
+        for (int k = 0; k <= NA; ++k) {
+            double th = PI * k / NA;
+            double av = sample_field(a_tot, Nr, Nz, h, zmin, rs * std::sin(th), -rs * std::cos(th));
+            if (av < smin) smin = av;
+            if (av > smax) smax = av;
+        }
+        sc.shell_ds.push_back(ds);
+        sc.shell_min_a.push_back(smin);
+        sc.shell_max_a.push_back(smax);
+        if (smin > sc.max_shell_min_a) sc.max_shell_min_a = smin;
+        if (std::isnan(sc.best_pos_shell_ds) && smin > 0.05) sc.best_pos_shell_ds = ds;
+        if (std::isnan(sc.best_strong_shell_ds) && smin > 0.50) sc.best_strong_shell_ds = ds;
+    }
+    sc.closed_neg_core = (sc.core_max_a < 0.0 && sc.max_shell_min_a > 0.05);
+
+    const int NR_ANGLES = 37; // 0, 5, ..., 180 deg
+    double rho_ray_max = std::min(R + 6.0, rmax_safe);
+    double dr = 0.025;
+    int nr_pts = static_cast<int>(std::floor(rho_ray_max / dr));
+    bool all_once = true;
+    double r0min = 1e9, r0max = -1e9;
+    for (int m = 0; m < NR_ANGLES; ++m) {
+        double th = PI * m / (NR_ANGLES - 1);
+        double st = std::sin(th), ct = -std::cos(th); // 0 = -z upstream, PI = +z downstream
+        double v_prev = sample_field(a_tot, Nr, Nz, h, zmin, 0.0, 0.0);
+        int cnt = 0;
+        double r_first = std::numeric_limits<double>::quiet_NaN();
+        for (int k = 1; k <= nr_pts; ++k) {
+            double rho = k * dr;
+            double v = sample_field(a_tot, Nr, Nz, h, zmin, rho * st, rho * ct);
+            if ((v_prev < 0.0 && v >= 0.0) || (v_prev > 0.0 && v <= 0.0)) {
+                double rc = (k - 1) * dr + dr * (v_prev / (v_prev - v));
+                if (cnt == 0) r_first = rc;
+                cnt++;
+            }
+            v_prev = v;
+        }
+        sc.r0_ray.push_back(r_first);
+        sc.ray_cross_cnt.push_back(cnt);
+        if (cnt != 1) all_once = false;
+        if (!std::isnan(r_first)) {
+            if (r_first < r0min) r0min = r_first;
+            if (r_first > r0max) r0max = r_first;
+        }
+    }
+    sc.all_rays_single_cross = all_once;
+    if (r0min < r0max + 1e-12) {
+        sc.r0_min = r0min;
+        sc.r0_max = r0max;
+    }
+    sc.r0_up = sc.r0_ray.front();
+    sc.r0_eq = sc.r0_ray[(NR_ANGLES - 1) / 2];
+    sc.r0_dn = sc.r0_ray.back();
+    return sc;
+}
+
 std::string json_num(double x, int prec = 10) {
     if (std::isnan(x) || std::isinf(x)) return "null";
     std::ostringstream os;
@@ -553,6 +673,9 @@ int main(int argc, char** argv) {
         else if (arg == "--dump_ts") cfg.dump_ts = true;
         else if (arg == "--dump_contour") cfg.dump_contour = true;
         else if (arg == "--dump_static") cfg.dump_static = true;
+        else if (arg == "--dump_sign_contour") cfg.dump_sign_contour = true;
+        else if (arg == "--sign_contour_tmin") cfg.sign_contour_tmin = std::stod(need(arg));
+        else if (arg == "--sign_contour_dt") cfg.sign_contour_dt = std::stod(need(arg));
         else if (arg == "--no_sponge") cfg.no_sponge = true;
         else if (arg == "--free_test") cfg.free_test = true;
         else { std::cerr << "Unknown arg: " << arg << "\n"; return 2; }
@@ -885,20 +1008,23 @@ int main(int argc, char** argv) {
     std::vector<double> e_ball_hist, e_tot_hist, e_times;
     std::vector<double> geom_times, geom_theta, geom_cang, geom_farz;
     std::vector<int> geom_pinch;
+    std::vector<SignContourSnap> sign_snaps;
+    double next_sc_t = cfg.sign_contour_tmin;
     double t_pinch_first = std::numeric_limits<double>::quiet_NaN();
     double t_pinch_last = std::numeric_limits<double>::quiet_NaN();
     double max_contact_dev = 0.0;
     double mean_contact_deg = 0.0;
     int n_contact = 0;
 
-    auto record_state = [&](double t_now, bool do_heavy) {
+    auto record_state = [&](double t_now, bool do_heavy, bool is_last) {
         times.push_back(t_now);
         for (size_t k = 0; k < pdefs.size(); ++k) {
             double ai = inc_a(pdefs[k].r, pdefs[k].z, t_now);
             double ui = sample_field(u, Nr, Nz, h, zmin, pdefs[k].r, pdefs[k].z);
             traces[k].push_back(ai + ui);
         }
-        if (do_heavy) {
+        bool do_sc = cfg.dump_sign_contour && (t_now >= next_sc_t - 1e-9 || is_last);
+        if (do_heavy || do_sc) {
             #pragma omp parallel for schedule(static)
             for (int i = 0; i < Nr; ++i) {
                 double ri = r_c[i];
@@ -908,41 +1034,60 @@ int main(int argc, char** argv) {
                 }
             }
             GeometryDiag gd = measure_geometry(a_tot, Nr, Nz, h, zmin, cfg.R);
-            geom_times.push_back(t_now);
-            geom_theta.push_back(gd.theta_deg);
-            geom_cang.push_back(gd.contact_angle_deg);
-            geom_farz.push_back(gd.far_wall_z);
-            geom_pinch.push_back(gd.bubble_detached ? 1 : 0);
-            if (gd.bubble_detached) {
-                if (std::isnan(t_pinch_first)) t_pinch_first = t_now;
-                t_pinch_last = t_now;
-            }
-            if (!std::isnan(gd.contact_angle_deg) && gd.theta_deg > 30.0 && gd.theta_deg < 150.0) {
-                mean_contact_deg += gd.contact_angle_deg;
-                n_contact++;
-                max_contact_dev = std::max(max_contact_dev, std::abs(gd.contact_angle_deg - 90.0));
-            }
-            if (cfg.check_energy) {
-                std::vector<double> v_tot(N, 0.0);
-                #pragma omp parallel for schedule(static)
-                for (int i = 0; i < Nr; ++i) {
-                    for (int j = 0; j < Nz; ++j) {
-                        size_t idx = static_cast<size_t>(i) * Nz + j;
-                        v_tot[idx] = (is_curved ? 0.0 : inc_at(zmin + j * h, t_now)) + vu[idx];
-                    }
+            double eb_cur = std::numeric_limits<double>::quiet_NaN();
+            if (do_heavy) {
+                geom_times.push_back(t_now);
+                geom_theta.push_back(gd.theta_deg);
+                geom_cang.push_back(gd.contact_angle_deg);
+                geom_farz.push_back(gd.far_wall_z);
+                geom_pinch.push_back(gd.bubble_detached ? 1 : 0);
+                if (gd.bubble_detached) {
+                    if (std::isnan(t_pinch_first)) t_pinch_first = t_now;
+                    t_pinch_last = t_now;
                 }
-                double eb = compute_energy(a_tot, v_tot, cfg.R + 4.0, true);
-                double et = compute_energy(a_tot, v_tot, 0.0, false);
-                e_times.push_back(t_now);
-                e_ball_hist.push_back(eb - E_static_ball);
-                e_tot_hist.push_back(et - E_static_all);
+                if (!std::isnan(gd.contact_angle_deg) && gd.theta_deg > 30.0 && gd.theta_deg < 150.0) {
+                    mean_contact_deg += gd.contact_angle_deg;
+                    n_contact++;
+                    max_contact_dev = std::max(max_contact_dev, std::abs(gd.contact_angle_deg - 90.0));
+                }
+                if (cfg.check_energy) {
+                    std::vector<double> v_tot(N, 0.0);
+                    #pragma omp parallel for schedule(static)
+                    for (int i = 0; i < Nr; ++i) {
+                        for (int j = 0; j < Nz; ++j) {
+                            size_t idx = static_cast<size_t>(i) * Nz + j;
+                            v_tot[idx] = (is_curved ? 0.0 : inc_at(zmin + j * h, t_now)) + vu[idx];
+                        }
+                    }
+                    double eb = compute_energy(a_tot, v_tot, cfg.R + 4.0, true);
+                    double et = compute_energy(a_tot, v_tot, 0.0, false);
+                    eb_cur = eb - E_static_ball;
+                    e_times.push_back(t_now);
+                    e_ball_hist.push_back(eb_cur);
+                    e_tot_hist.push_back(et - E_static_all);
+                }
+            }
+            if (do_sc) {
+                if (std::isnan(eb_cur)) {
+                    std::vector<double> v_tot(N, 0.0);
+                    #pragma omp parallel for schedule(static)
+                    for (int i = 0; i < Nr; ++i) {
+                        for (int j = 0; j < Nz; ++j) {
+                            size_t idx = static_cast<size_t>(i) * Nz + j;
+                            v_tot[idx] = (is_curved ? 0.0 : inc_at(zmin + j * h, t_now)) + vu[idx];
+                        }
+                    }
+                    eb_cur = compute_energy(a_tot, v_tot, cfg.R + 4.0, true) - E_static_ball;
+                }
+                sign_snaps.push_back(measure_sign_contour(a_tot, Nr, Nz, h, zmin, cfg.R, cfg.sponge_w, t_now, eb_cur, gd.far_wall_z));
+                while (next_sc_t <= t_now + 1e-9) next_sc_t += cfg.sign_contour_dt;
             }
         }
     };
 
     double t_cur = t_start;
     int heavy_stride = std::max(1, static_cast<int>(std::round(cfg.extra_diag_dt / dt)));
-    record_state(t_cur, true);
+    record_state(t_cur, true, false);
 
     double max_u_free = 0.0;
     for (int step = 1; step <= n_steps; ++step) {
@@ -957,7 +1102,7 @@ int main(int argc, char** argv) {
             for (double uv : u) max_u_free = std::max(max_u_free, std::abs(uv));
         }
         bool do_heavy = (step % heavy_stride == 0) || (step == n_steps);
-        record_state(t_cur, do_heavy);
+        record_state(t_cur, do_heavy, step == n_steps);
     }
 
     // Check residual energy near sphere at end and peak excess energy
@@ -1057,6 +1202,42 @@ int main(int argc, char** argv) {
         out << "],\n    \"pinch\": [";
         for (size_t k = 0; k < geom_pinch.size(); ++k) { if (k) out << ", "; out << geom_pinch[k]; }
         out << "]\n  }";
+    }
+    if (cfg.dump_sign_contour) {
+        out << ",\n  \"sign_contours\": [\n";
+        for (size_t s = 0; s < sign_snaps.size(); ++s) {
+            const auto& sc = sign_snaps[s];
+            out << "    {\"t\": " << json_num(sc.t, 7)
+                << ", \"core_a_center\": " << json_num(sc.core_a_center, 8)
+                << ", \"core_min_a\": " << json_num(sc.core_min_a, 8)
+                << ", \"core_max_a\": " << json_num(sc.core_max_a, 8)
+                << ", \"core_09R_max_a\": " << json_num(sc.core_09R_max_a, 8)
+                << ", \"core_all_neg\": " << (sc.core_all_neg ? "true" : "false")
+                << ", \"e_ball\": " << json_num(sc.e_ball, 8)
+                << ", \"far_z\": " << json_num(sc.far_z, 7)
+                << ", \"best_pos_shell_ds\": " << json_num(sc.best_pos_shell_ds, 5)
+                << ", \"best_strong_shell_ds\": " << json_num(sc.best_strong_shell_ds, 5)
+                << ", \"max_shell_min_a\": " << json_num(sc.max_shell_min_a, 8)
+                << ", \"closed_neg_core\": " << (sc.closed_neg_core ? "true" : "false")
+                << ", \"all_rays_single_cross\": " << (sc.all_rays_single_cross ? "true" : "false")
+                << ", \"r0_min\": " << json_num(sc.r0_min, 6)
+                << ", \"r0_max\": " << json_num(sc.r0_max, 6)
+                << ", \"r0_up\": " << json_num(sc.r0_up, 6)
+                << ", \"r0_eq\": " << json_num(sc.r0_eq, 6)
+                << ", \"r0_dn\": " << json_num(sc.r0_dn, 6)
+                << ", \"shell_ds\": [";
+            for (size_t k = 0; k < sc.shell_ds.size(); ++k) { if (k) out << ", "; out << json_num(sc.shell_ds[k], 5); }
+            out << "], \"shell_min_a\": [";
+            for (size_t k = 0; k < sc.shell_min_a.size(); ++k) { if (k) out << ", "; out << json_num(sc.shell_min_a[k], 6); }
+            out << "], \"shell_max_a\": [";
+            for (size_t k = 0; k < sc.shell_max_a.size(); ++k) { if (k) out << ", "; out << json_num(sc.shell_max_a[k], 6); }
+            out << "], \"r0_ray\": [";
+            for (size_t k = 0; k < sc.r0_ray.size(); ++k) { if (k) out << ", "; out << json_num(sc.r0_ray[k], 5); }
+            out << "], \"ray_cross_cnt\": [";
+            for (size_t k = 0; k < sc.ray_cross_cnt.size(); ++k) { if (k) out << ", "; out << sc.ray_cross_cnt[k]; }
+            out << "]}" << (s + 1 < sign_snaps.size() ? "," : "") << "\n";
+        }
+        out << "  ]";
     }
     if (cfg.dump_static) {
         out << ",\n  \"static_profile\": {\n    \"r\": [";

@@ -12,7 +12,7 @@ This package proves and certifies:
 4. **Theorem 4 (Primary-Source Audit Across All ArXiv Versions):** Directly verified PDF-printed equation numbers, version diffs (`2006.00185v1–v3`, `2105.01894v1–v2`, `2112.10618v1–v2`), and explicit split between `checked_by_calculation` and `manual_reading_only` items (flagging 4 verified discrepancies).
 5. **ISO C++17 Axisymmetric PDE Campaign (`solver_pc1289.cpp`):** Background-subtracted conservative cylindrical finite-volume solver (Verlet & Yoshida-4, 8×8/16×16 subcell, PREM Earth, concave/convex curved walls, asymmetric DMS contrast) with 5 suites covering full 6-row grid convergence down to $h=0.0667$ ($h=0.05$ for `R=2, g=4, v=0.25`) with Richardson/GCI error estimates, energy/causality/box/stepper controls, multi-axis $(g, v, R)$ scans, PREM vs. uniform comparison, curved walls, DMS persistent-bubble contrast, and long-time ringdown remnants.
 
-**Explicit limits (`partial result`):** Direct time-dependent PDE runs cover mildly relativistic to relativistic speeds $v \in [0.08, 0.92]\,c$ (not direct simulation at Galactic $v \sim 10^{-3}\,c$, which is bounded analytically via the orthogonal catenoid pinch-off theorem), treat a non-rotating, non-self-gravitating sphere without back-reaction on Earth's matter, and do not model cosmological defect-network formation or stochastic wall ensembles.
+**Explicit limits (`partial result`):** Direct time-dependent PDE runs cover mildly relativistic to relativistic speeds $v \in [0.08, 0.92]\,c$ (not direct simulation at Galactic $v \sim 10^{-3}\,c$; the orthogonal catenoid saddle-node family is presented strictly as a static hard-sphere analogy, not a dynamical bound), treat a non-rotating, non-self-gravitating sphere without back-reaction on Earth's matter, and do not model cosmological defect-network formation or stochastic wall ensembles.
 
 ## Files
 
@@ -23,12 +23,14 @@ This package proves and certifies:
 | `certify_theorems.py` | 80-dps Arb/mpmath/SymPy exact analytical certificates and PREM mapping generator |
 | `audit_sources.py` | Primary-source verification script (split `checked_by_calculation` vs. `manual_reading_only`) |
 | `run_campaign.py` | Full 5-suite C++17 PDE campaign driver with Richardson/GCI analysis |
-| `verify.sh`, `verify.py` | Deterministic end-to-end verification harness (refuses `python3 -O`, checks `manifest.json`, live C++17 replay, emits `SUMMARY_JSON`) |
-| `tamper_test.py` | 22-test adversarial tamper suite verifying exact error rejections |
+| `run_rev1_checks.py` | Rev-1 driver for equal-window PREM/coupling comparisons and `t=120` sign-aware DMS contours |
+| `verify.sh`, `verify.py` | Deterministic end-to-end verification harness (refuses `python3 -O` / `PYTHONOPTIMIZE`, checks `manifest.json`, live C++17 replay, Rev-1 invariants, emits `SUMMARY_JSON`) |
+| `tamper_test.py` | 27-test adversarial tamper suite verifying exact error rejections |
 | `build_trace.py` | Redacted `pc-trace/1` trajectory exporter |
-| `results_certs.json` | Certified analytical and PREM Earth outputs |
+| `results_certs.json` | Certified analytical, static DMS, catenoid ($L/R=6$ included), and PREM Earth outputs |
 | `results_audit.json` | Primary-source verification and errata audit outputs |
 | `results_pde.json` | Complete 5-suite C++17 PDE campaign outputs |
+| `results_rev1.json` | Rev-1 equal-window PREM/coupling checks and extended sign-aware DMS contour outputs |
 | `check_output.txt` | Captured deterministic output of `bash verify.sh` |
 | `summary.json` | Canonical `SUMMARY_JSON` record |
 | `manifest.json` | SHA-256 and byte-size manifest (`pc-manifest/1`) |

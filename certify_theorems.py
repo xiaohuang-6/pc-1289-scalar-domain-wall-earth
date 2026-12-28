@@ -514,7 +514,7 @@ def certify_theorem2():
     # maximize z_w(L) over alpha in (0, pi/2) to get the EXACT saddle-node pinch-off height z_crit(L/R)!
     catenoid_table = []
     mp.mp.dps = 50
-    for L_over_R in [3.0, 5.0, 8.0, 10.0, 15.0, 20.0, 30.0]:
+    for L_over_R in [3.0, 5.0, 6.0, 8.0, 10.0, 15.0, 20.0, 30.0]:
         LR = mp.mpf(str(L_over_R))
 
         def zw(al):
@@ -572,6 +572,75 @@ def certify_theorem2():
     # Unpinned far wall + static slab has energy = 4/3 + 4/3 = 8/3!
     # Therefore exact 1D pinning energy Delta E_pin(g=inf, R) = sigma_0 = 4/3 (EXACT, independent of R!).
 
+    # 2F. Exact 1D spherical static DMS solutions with exterior a(+inf)=+1
+    # a'' + (2/r) a' = 2(a^2 - 1)a + g(r)(a + 1), a'(0) = 0, a(+inf) = +1
+    def solve_dms_static_1d(Rval: float, gval: float):
+        import numpy as np
+        from scipy.linalg import solve_banded
+        R_f = float(Rval)
+        L_out = 18.0
+        Nin, Nout = 400, 900
+        r_in = R_f * (1.0 - (1.0 - np.linspace(0.0, 1.0, Nin + 1)) ** 1.3)
+        xi_out = np.linspace(0.0, 1.0, Nout + 1)
+        r_out = R_f + L_out * (0.25 * xi_out + 0.75 * xi_out**2)
+        r = np.concatenate([r_in[:-1], r_out])
+        N = len(r) - 1
+        hm = r[1:-1] - r[:-2]
+        hp = r[2:] - r[1:-1]
+        cm = 2.0 / (hm * (hm + hp))
+        cc = -2.0 / (hm * hp)
+        cp = 2.0 / (hp * (hm + hp))
+        g_vec = np.where(r[1:-1] < R_f, float(gval), 0.0)
+        j_int = Nin - 1
+        hm_j, hp_j = hm[j_int], hp[j_int]
+        g_vec[j_int] = float(gval) * (0.5 * hm_j / (0.5 * (hm_j + hp_j)))
+        w = r * np.tanh(r - R_f) if gval > 0.5 else r * 0.9
+        w[0] = 0.0
+        w[-1] = r[-1]
+        max_res = 0.0
+        for _ in range(60):
+            wi, ri = w[1:-1], r[1:-1]
+            ai = wi / ri
+            F = cm * w[:-2] + cc * wi + cp * w[2:] - 2.0 * wi * (ai * ai - 1.0) - g_vec * (wi + ri)
+            max_res = float(np.max(np.abs(F)))
+            if max_res < 1e-13:
+                break
+            ab = np.zeros((3, N - 1))
+            ab[0, 1:] = cp[:-1]
+            ab[1, :] = cc - 2.0 * (3.0 * ai * ai - 1.0) - g_vec
+            ab[2, :-1] = cm[1:]
+            dw = solve_banded((1, 1), ab, -F)
+            w[1:-1] += np.clip(dw, -0.5 * ri, 0.5 * ri)
+        Amat = np.array([[r[1], r[1] ** 3], [r[2], r[2] ** 3]])
+        a0 = float(np.linalg.solve(Amat, [w[1], w[2]])[0])
+        a_arr = np.concatenate([[a0], w[1:] / r[1:]])
+        ap = np.gradient(a_arr, r, edge_order=2)
+        g_full = np.where(r < R_f, float(gval), 0.0)
+        e_dens = 4.0 * math.pi * r**2 * (0.5 * ap**2 + 0.5 * (a_arr**2 - 1.0) ** 2 + 0.5 * g_full * (a_arr + 1.0) ** 2)
+        E_in = float(np.trapezoid(e_dens[: Nin + 1], r[: Nin + 1]))
+        e_out = e_dens[Nin:].copy()
+        e_out[0] = 4.0 * math.pi * R_f**2 * (0.5 * ap[Nin] ** 2 + 0.5 * (a_arr[Nin] ** 2 - 1.0) ** 2)
+        E_out = float(np.trapezoid(e_out, r[Nin:]))
+        mask_b = r <= R_f + 4.0
+        E_ball = float(np.trapezoid(e_dens[mask_b], r[mask_b]))
+        idx0 = np.where(np.diff(np.sign(a_arr)))[0]
+        r0 = float(r[idx0[0]] + (r[idx0[0] + 1] - r[idx0[0]]) * (-a_arr[idx0[0]] / (a_arr[idx0[0] + 1] - a_arr[idx0[0]]))) if len(idx0) else None
+        return {
+            "R": Rval,
+            "g": gval,
+            "a_center": round(a0, 8),
+            "a_surface": round(float(a_arr[Nin]), 8),
+            "r0_zero": round(r0, 8) if r0 is not None else None,
+            "E_tot": round(E_in + E_out, 6),
+            "E_ball_Rplus4": round(E_ball, 6),
+            "max_residual": float(f"{max_res:.3e}"),
+        }
+
+    dms_static_solutions = [
+        solve_dms_static_1d(2.0, 4.0),
+        solve_dms_static_1d(1.5, 0.5),
+    ]
+
     return {
         "bubble_collapse_time_over_R0_arb80": arb_str(
             flint.arb(mp.nstr(t_col_gamma, 60)), 30
@@ -584,6 +653,7 @@ def certify_theorem2():
         "dms_exact_spinodal_g": "1/2",
         "dms_exact_spinodal_A_for_B1_Lam1": "1/2",
         "dms_false_vac_at_A01_arb80": arb_str(a_fv_01, 25),
+        "dms_static_solutions": dms_static_solutions,
     }
 
 

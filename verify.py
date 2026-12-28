@@ -126,10 +126,33 @@ def check_certs(root: Path) -> dict:
     require(bool(diff_col < flint.arb("1e-25")), "THM2_TCOLLAPSE_MISMATCH")
     require(float(t2["hard_sphere_contact_angle_deg"]) == 90.0, "THM2_CONTACT_BAD")
     require(t2["dms_exact_spinodal_g"] == "1/2", "THM2_DMS_SPINODAL_BAD")
-    require(len(t2["catenoid_saddle_node_table"]) >= 5, "THM2_CATENOID_SHORT")
-    # Check catenoid saddle-node z_crit increases monotonically with L/R
+    require(len(t2["catenoid_saddle_node_table"]) >= 8, "THM2_CATENOID_SHORT")
+    # Check catenoid saddle-node z_crit increases monotonically with L/R and live-verify L/R = 6.0
     zc = [r["z_crit_over_R"] for r in t2["catenoid_saddle_node_table"]]
     require(all(zc[i] < zc[i + 1] for i in range(len(zc) - 1)), "THM2_CATENOID_NONMONOTONE")
+    cat6 = next((r for r in t2["catenoid_saddle_node_table"] if r["L_over_R"] == 6.0), None)
+    require(cat6 is not None, "THM2_CATENOID_LR6_MISSING")
+    mp.mp.dps = 50
+    def _zw6(al):
+        cc = mp.sin(al) * mp.cos(al)
+        return mp.cos(al) + cc * (mp.acosh(mp.mpf(6) / cc) - mp.acosh(1 / mp.cos(al)))
+    _lo, _hi = mp.radians(28.0), mp.radians(30.0)
+    _pg = (mp.sqrt(5) - 1) / 2
+    for _ in range(60):
+        _m1, _m2 = _hi - _pg * (_hi - _lo), _lo + _pg * (_hi - _lo)
+        if _zw6(_m1) < _zw6(_m2):
+            _lo = _m1
+        else:
+            _hi = _m2
+    _z6_live = float(_zw6(0.5 * (_lo + _hi)))
+    mp.mp.dps = 80
+    require(abs(cat6["z_crit_over_R"] - _z6_live) < 1e-5, "THM2_CATENOID_LR6_BAD")
+
+    dms_stat = t2.get("dms_static_solutions", [])
+    dms_s24 = next((r for r in dms_stat if r["R"] == 2.0 and r["g"] == 4.0), None)
+    dms_s15 = next((r for r in dms_stat if r["R"] == 1.5 and r["g"] == 0.5), None)
+    require(dms_s24 is not None and dms_s24["max_residual"] < 1e-8 and dms_s24["a_center"] < -0.9 and dms_s24["r0_zero"] is not None, "THM2_DMS_STAT_24_BAD")
+    require(dms_s15 is not None and dms_s15["max_residual"] < 1e-8 and dms_s15["a_center"] > 0.7 and dms_s15["r0_zero"] is None, "THM2_DMS_STAT_15_BAD")
 
     t3 = c["theorem3_prem_mapping"]
     require(abs(t3["prem_mean_rho_gcm3"] - 5.5136) < 0.02, "THM3_PREM_RHO_BAD")
@@ -139,7 +162,10 @@ def check_certs(root: Path) -> dict:
     return {
         "hs_s_inf_R2": hs_R2["s_inf"],
         "t_collapse_over_R0": round(float(t_col_live), 10),
+        "catenoid_zcrit_LR6": cat6["z_crit_over_R"],
         "catenoid_zcrit_LR10": next(r["z_crit_over_R"] for r in t2["catenoid_saddle_node_table"] if r["L_over_R"] == 10.0),
+        "dms_stat_R2_g4_E": dms_s24["E_ball_Rplus4"],
+        "dms_stat_R2_g4_r0": dms_s24["r0_zero"],
         "prem_mean_rho": t3["prem_mean_rho_gcm3"],
         "prem_g_center_ratio": t3["prem_g_ratio_center"],
         "d_free_v025": round(float(d_free_025_live), 10),
@@ -301,12 +327,86 @@ def check_pde(root: Path) -> dict:
     }
 
 
+def check_rev1(root: Path) -> dict:
+    p = root / "results_rev1.json"
+    require(p.is_file(), "MISSING_RESULTS_REV1")
+    r1 = json.loads(p.read_text(encoding="utf-8"))
+    require(r1.get("schema") == "pc-1289-rev1/1", "REV1_SCHEMA_BAD")
+
+    pde = json.loads((root / "results_pde.json").read_text(encoding="utf-8"))
+    prem_list = pde["suites"]["D_prem_geom_dms"]["prem"]
+    unif_list = r1["unif_eq_prem_R2_t52"]
+    require(len(unif_list) == 4, "REV1_UNIF_LEN_BAD")
+
+    # Equal-window PREM vs uniform verification + delay denominator (t_dn_unif - R/v)
+    prem_metrics = {}
+    for u in unif_list:
+        g = u["g"]
+        pr = next((x for x in prem_list if x["R"] == 2.0 and x["g"] == g), None)
+        require(pr is not None, f"REV1_PREM_MISSING_G{g}")
+        require(u["strictly_causal"] is True and pr["strictly_causal"] is True, "REV1_PREM_NOT_CAUSAL")
+        require(u["t_start"] == pr["t_start"] and u["t_end"] == pr["t_end"], "REV1_WINDOW_MISMATCH")
+        require(u["Lr"] == pr["Lr"] and u["Lz"] == pr["Lz"] and u["h"] == pr["h"], "REV1_GRID_MISMATCH")
+        Rv = u["R"] / u["v"]
+        du, dp = u["probes"]["downstream"]["first_cross"], pr["probes"]["downstream"]["first_cross"]
+        delay_pct = 100.0 * (dp - du) / (du - Rv)
+        dose_u, dose_p = u["probes"]["downstream"]["dose"], pr["probes"]["downstream"]["dose"]
+        dose_pct = 100.0 * (dose_p - dose_u) / dose_u
+        prem_metrics[g] = {"delay_pct": round(delay_pct, 2), "dose_pct": round(dose_pct, 2)}
+    # Explicitly verify PREM lowers downstream dose at both g=0.4 and g=2.0, and boosts at g=4 and g=12
+    require(prem_metrics[0.4]["dose_pct"] < 0 and prem_metrics[2.0]["dose_pct"] < 0, "REV1_PREM_G2_SIGN_BAD")
+    require(prem_metrics[4.0]["dose_pct"] > 0 and prem_metrics[12.0]["dose_pct"] > 0, "REV1_PREM_G4_SIGN_BAD")
+
+    # Equal-window coupling scan verification (t=[-32, 56], pad=50)
+    g56 = r1["coupling_g_eq56"]
+    require(len(g56) == 9, "REV1_GSCAN_LEN_BAD")
+    w0 = (g56[0]["t_start"], g56[0]["t_end"], g56[0]["Lr"], g56[0]["Lz"])
+    for r in g56:
+        require(r["strictly_causal"] is True, "REV1_GSCAN_NOT_CAUSAL")
+        require((r["t_start"], r["t_end"], r["Lr"], r["Lz"]) == w0, "REV1_GSCAN_WINDOW_MISMATCH")
+    doses56 = [r["probes"]["downstream"]["dose"] for r in g56]
+    max_idx = max(range(len(doses56)), key=lambda i: doses56[i])
+    require(g56[max_idx]["g"] == 0.4, "REV1_GSCAN_MAX_NOT_G04")
+
+    # Sign-aware closed negative-core verification through t=120
+    dms_runs = r1["dms_sign_contours"]
+    d120 = next((x for x in dms_runs if x["label"] == "dms_R2_g4_v025_t120"), None)
+    d120h = next((x for x in dms_runs if x["label"] == "dms_R2_g4_v025_t120_h010"), None)
+    d15 = next((x for x in dms_runs if x["label"] == "dms_R15_g05_v015_sign"), None)
+    require(d120 is not None and d120h is not None and d15 is not None, "REV1_DMS_MISSING")
+    for r in (d120, d120h, d15):
+        require(r["strictly_causal"] is True, f"REV1_DMS_NOT_CAUSAL: {r['label']}")
+    sn_120 = [s for s in d120["sign_contours"] if s["t"] >= 56.0]
+    require(len(sn_120) >= 17, "REV1_DMS_TOO_FEW_SNAPS")
+    for s in sn_120:
+        require(s["core_09R_max_a"] < -0.05, "REV1_DMS_CORE_NOT_NEG")
+        require(s["max_shell_min_a"] > 0.95, "REV1_DMS_EXT_NOT_POS")
+        require(s["all_rays_single_cross"] is True, "REV1_DMS_CONTOUR_NOT_CLOSED")
+    sn_120h = [s for s in d120h["sign_contours"] if s["t"] >= 60.0]
+    require(len(sn_120h) >= 9, "REV1_DMS_H010_TOO_FEW_SNAPS")
+    for s in sn_120h:
+        require(s["core_09R_max_a"] < -0.05 and s["max_shell_min_a"] > 0.95 and s["all_rays_single_cross"] is True, "REV1_DMS_H010_BAD")
+    # Spinodal control g=0.5 should end with 0 crossings and positive core
+    last15 = d15["sign_contours"][-1]
+    require(last15["core_a_center"] > 0.7 and all(c == 0 for c in last15["ray_cross_cnt"]), "REV1_DMS_SPINODAL_BAD")
+
+    return {
+        "dms_t120_E_end": round(d120["E_excess_ball_end"], 4),
+        "dms_t120_closed_snaps": f"{len(sn_120)}/{len(sn_120)}",
+        "dms_t120_end_smin": round(sn_120[-1]["max_shell_min_a"], 4),
+        "prem_R2_g2_dose_pct": prem_metrics[2.0]["dose_pct"],
+        "prem_R2_g4_delay_pct": prem_metrics[4.0]["delay_pct"],
+        "prem_R2_g4_dose_pct": prem_metrics[4.0]["dose_pct"],
+    }
+
+
 def main():
     root = Path(__file__).resolve().parent
     n_manifest = check_manifest_if_present(root)
     c_sum = check_certs(root)
     a_sum = check_audit(root)
     p_sum = check_pde(root)
+    r_sum = check_rev1(root)
 
     summary = {
         "claim_type": "partial_result",
@@ -314,7 +414,10 @@ def main():
         "manifest_files_ok": n_manifest,
         "thm1_d_free_v025": c_sum["d_free_v025"],
         "thm1_hs_s_inf_R2": c_sum["hs_s_inf_R2"],
+        "thm2_catenoid_zcrit_LR6": c_sum["catenoid_zcrit_LR6"],
         "thm2_catenoid_zcrit_LR10": c_sum["catenoid_zcrit_LR10"],
+        "thm2_dms_stat_R2_g4_E": c_sum["dms_stat_R2_g4_E"],
+        "thm2_dms_stat_R2_g4_r0": c_sum["dms_stat_R2_g4_r0"],
         "thm2_t_collapse_over_R0": c_sum["t_collapse_over_R0"],
         "thm3_prem_g_center_ratio": c_sum["prem_g_center_ratio"],
         "thm3_prem_mean_rho_gcm3": c_sum["prem_mean_rho"],
@@ -333,11 +436,17 @@ def main():
         "conv_R2_g4_v055_ext": p_sum["conv"]["R2_g4_v0.55"]["dn_extrap"],
         "conv_R4_g4_v025_dn": p_sum["conv"]["R4_g4_v0.25"]["dn_finest"],
         "conv_R4_g4_v025_ext": p_sum["conv"]["R4_g4_v0.25"]["dn_extrap"],
+        "dms_t120_E_end": r_sum["dms_t120_E_end"],
+        "dms_t120_closed_snaps": r_sum["dms_t120_closed_snaps"],
+        "dms_t120_end_smin": r_sum["dms_t120_end_smin"],
         "energy_no_sponge_rel_drift": p_sum["energy_no_sponge_rel_drift"],
         "live_pde_dn_diff": p_sum["live_pde_dn_diff"],
+        "prem_R2_g2_dose_pct": r_sum["prem_R2_g2_dose_pct"],
         "prem_R2_g4_a_center": p_sum["prem_R2_g4_a_center"],
+        "prem_R2_g4_delay_pct": r_sum["prem_R2_g4_delay_pct"],
         "prem_R2_g4_dn": p_sum["prem_R2_g4_dn"],
         "prem_R2_g4_dose": p_sum["prem_R2_g4_dose"],
+        "prem_R2_g4_dose_pct": r_sum["prem_R2_g4_dose_pct"],
     }
     print("VERIFY_OK PC-001289")
     print("SUMMARY_JSON " + json.dumps(summary, sort_keys=True, separators=(",", ":")))

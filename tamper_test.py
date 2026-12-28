@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Adversarial tamper test suite for PC-1289 (22 targeted mutations)."""
+"""Adversarial tamper test suite for PC-1289 (27 targeted mutations)."""
 import json
 import os
 import shutil
@@ -13,14 +13,16 @@ assert __debug__ and sys.flags.optimize == 0, "Refusing python -O optimized mode
 ROOT = Path(__file__).resolve().parent
 
 
-def run_tamper(name: str, mutator, expect_substr: str, use_opt: bool = False) -> None:
+def run_tamper(name: str, mutator, expect_substr: str, use_opt: bool = False, py_optimize_env: bool = False) -> None:
     with tempfile.TemporaryDirectory() as td:
         work = Path(td) / "repo"
         shutil.copytree(ROOT, work, ignore=shutil.ignore_patterns(".git", "__pycache__", "*.pyc"))
         mutator(work)
-        cmd = ["python3", "-O", "verify.py"] if use_opt else ["bash", "verify.sh"]
+        cmd = ["python3", "-O", "verify.py"] if use_opt else (["python3", "verify.py"] if py_optimize_env else ["bash", "verify.sh"])
         env = os.environ.copy()
         env["PYTHONDONTWRITEBYTECODE"] = "1"
+        if py_optimize_env:
+            env["PYTHONOPTIMIZE"] = "1"
         res = subprocess.run(cmd, cwd=work, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env)
         combined = res.stdout + "\n" + res.stderr
         if res.returncode == 0:
@@ -60,9 +62,14 @@ def main():
         ("20_pde_free_u_tamper", lambda w: ((w / "manifest.json").unlink(), edit_json(w / "results_pde.json", lambda d: d["suites"]["B_controls"]["free_g0_exact"].update({"free_test_max_u": 1e-3}))), "CTRL_FREE_U_NONZERO", False),
         ("21_pde_live_mismatch", lambda w: ((w / "manifest.json").unlink(), edit_json(w / "results_pde.json", lambda d: d["suites"]["A_convergence"]["R2_g4_v0.25"]["runs"][0]["probes"]["downstream"].update({"first_cross": 19.5}))), "LIVE_PDE_MISMATCH", False),
         ("22_pde_remnant_fail", lambda w: ((w / "manifest.json").unlink(), edit_json(w / "results_pde.json", lambda d: d["suites"]["E_remnants"][0].update({"E_excess_ball_end": 50.0}))), "REM_NOT_DECAYED", False),
+        ("23_refuse_PYTHONOPTIMIZE", lambda w: None, "REFUSE_OPT_MODE", False),
+        ("24_rev1_missing", lambda w: ((w / "manifest.json").unlink(), (w / "results_rev1.json").unlink()), "MISSING_RESULTS_REV1", False),
+        ("25_rev1_window_mismatch", lambda w: ((w / "manifest.json").unlink(), edit_json(w / "results_rev1.json", lambda r: r["unif_eq_prem_R2_t52"][0].update({"t_end": 48.0}))), "REV1_WINDOW_MISMATCH", False),
+        ("26_rev1_dms_core_tamper", lambda w: ((w / "manifest.json").unlink(), edit_json(w / "results_rev1.json", lambda r: next(x for x in r["dms_sign_contours"] if x["label"] == "dms_R2_g4_v025_t120")["sign_contours"][-1].update({"core_09R_max_a": 0.5}))), "REV1_DMS_CORE_NOT_NEG", False),
+        ("27_certs_catenoid_lr6_tamper", lambda w: ((w / "manifest.json").unlink(), edit_json(w / "results_certs.json", lambda c: next(x for x in c["theorem2_wetting_pinchoff"]["catenoid_saddle_node_table"] if x["L_over_R"] == 6.0).update({"z_crit_over_R": 2.10}))), "THM2_CATENOID_LR6_BAD", False),
     ]
     for name, mut, substr, opt in tests:
-        run_tamper(name, mut, substr, opt)
+        run_tamper(name, mut, substr, opt, py_optimize_env=(name == "23_refuse_PYTHONOPTIMIZE"))
     print(f"TAMPER_TESTS_REJECTED={len(tests)}/{len(tests)}")
 
 

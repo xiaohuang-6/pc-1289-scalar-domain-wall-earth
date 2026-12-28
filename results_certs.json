@@ -223,6 +223,12 @@
         "z_crit_over_R": 1.990589
       },
       {
+        "L_over_R": 6.0,
+        "alpha_crit_deg": 28.900995,
+        "c_crit_over_R": 0.423106,
+        "z_crit_over_R": 2.067141
+      },
+      {
         "L_over_R": 8.0,
         "alpha_crit_deg": 30.258412,
         "c_crit_over_R": 0.43525,
@@ -256,6 +262,28 @@
     "dms_exact_spinodal_A_for_B1_Lam1": "1/2",
     "dms_exact_spinodal_g": "1/2",
     "dms_false_vac_at_A01_arb80": "[0.9472135954999579392818347 +/- 3.38e-26]",
+    "dms_static_solutions": [
+      {
+        "E_ball_Rplus4": 94.960994,
+        "E_tot": 94.961012,
+        "R": 2.0,
+        "a_center": -0.94455787,
+        "a_surface": -0.03405601,
+        "g": 4.0,
+        "max_residual": 2.581e-11,
+        "r0_zero": 2.02088354
+      },
+      {
+        "E_ball_Rplus4": 13.129342,
+        "E_tot": 13.129342,
+        "R": 1.5,
+        "a_center": 0.77700597,
+        "a_surface": 0.91053795,
+        "g": 0.5,
+        "max_residual": 9.605e-10,
+        "r0_zero": null
+      }
+    ],
     "hard_sphere_1d_pin_energy_exact": "4/3",
     "hard_sphere_3d_pin_coeff_arb80": "[4.188790204786390984616858 +/- 1.56e-25]",
     "hard_sphere_contact_angle_deg": 90.0

@@ -62,7 +62,7 @@ Half-suppression couplings $g_{1/2}(R)$ where $a(0) = 0.5$: `R=0.5 → 11.019637
 
 **Statement.**
 1. *(Exact Young–Dupré contact angle for $\mathbb{Z}_2$-symmetric hard sphere).* In the hard-sphere limit $a(R) = 0$, the two vacua $a = \pm 1$ coat the exterior surface symmetrically with half-kink tensions $\sigma_+ = \sigma_- = \int_0^1 (1 - a^2)\,da = 2/3 = \sigma_0/2$. Thus Young–Dupré balance gives $\cos\theta_c = (\sigma_+ - \sigma_-)/\sigma_0 = 0 \implies \mathbf{\theta_c = \pi/2\;(90^\circ)}$. In contrast, the asymmetric DMS model $I = (a+1)^2$ has $\sigma_- = 0 < \sigma_+$, breaking symmetry and enabling long-lived vacuum bubbles around Earth.
-2. *(Exact orthogonal catenoid saddle-node pinch-off).* An axisymmetric minimal surface (catenoid) $r(z) = c\cosh((z - z_0)/c)$ meets the sphere of radius $R$ orthogonally at polar angle $\alpha \in (0, \pi/2)$ measured from the downstream $+z$ pole iff $c(\alpha) = R\sin\alpha\cos\alpha = \frac{R}{2}\sin(2\alpha) \le R/2$. At outer radius $r = L > R$, the asymptotic far-wall height is $z_w(\alpha; L/R) = R\cos\alpha + c\,[\operatorname{arcosh}(L/c) - \operatorname{arcosh}(\sec\alpha)]$, which achieves a unique maximum (saddle-node pinch-off) $z_{\rm crit}(L/R)$ where no connected static orthogonal catenoid exists for $z_w > z_{\rm crit}$.
+2. *(Exact orthogonal catenoid saddle-node pinch-off; static analogy).* An axisymmetric minimal surface (catenoid) $r(z) = c\cosh((z - z_0)/c)$ meets the sphere of radius $R$ orthogonally at polar angle $\alpha \in (0, \pi/2)$ measured from the downstream $+z$ pole iff $c(\alpha) = R\sin\alpha\cos\alpha = \frac{R}{2}\sin(2\alpha) \le R/2$. At outer radius $r = L > R$, the asymptotic far-wall height is $z_w(\alpha; L/R) = R\cos\alpha + c\,[\operatorname{arcosh}(L/c) - \operatorname{arcosh}(\sec\alpha)]$, which achieves a unique maximum (saddle-node pinch-off) $z_{\rm crit}(L/R)$ where no connected static orthogonal catenoid exists for $z_w > z_{\rm crit}$. Because this calculation assumes a static, zero-thickness minimal surface on a hard sphere ($g \to \infty$) with no inertia, finite wall thickness, or finite-$g$ wetting deviation, it serves only as a **static analogy** for slow walls—not a dynamical bound on crossing time or detachment at Galactic speeds ($v \sim 10^{-3}\,c$).
 3. *(Exact thin spherical bubble collapse time).* A detached spherical wall of initial radius $R_0$ obeying $R'' = -2(1 - R'^2)/R$ has first integral $R^2/\sqrt{1 - R'^2} = R_0^2$, yielding exact collapse time
    $$\frac{T_{\rm collapse}}{R_0} = \int_0^1 \frac{du}{\sqrt{1 - u^4}} = \frac{\Gamma(1/4)^2}{4\sqrt{2\pi}} = \text{[1.31102877714605990523241979495 +/- 4.45e-30]}.$$
    Substituting $u = 1 - s^2$ removes the integrable endpoint singularity at $u = 1$; 80-dps `mpmath` quadrature agrees with the Gamma formula to error `0.0`.
@@ -75,11 +75,16 @@ Half-suppression couplings $g_{1/2}(R)$ where $a(0) = 0.5$: `R=0.5 → 11.019637
 | --- | --- | --- | --- |
 | 3.0 | 24.8245 | 0.381047 | 1.785924 |
 | 5.0 | 27.9436 | 0.413967 | 1.990589 |
+| 6.0 | 28.9010 | 0.423106 | 2.067141 |
 | 8.0 | 30.2584 | 0.435250 | 2.190909 |
 | 10.0 | 31.1933 | 0.443048 | 2.289046 |
 | 15.0 | 32.6631 | 0.454349 | 2.471214 |
 | 20.0 | 33.5528 | 0.460612 | 2.602899 |
 | 30.0 | 34.6298 | 0.467597 | 2.791175 |
+
+**Note:** For `R=2` PDE runs, `solver_pc1289.cpp` evaluates `far_z` at `r_far = min(R+10, (Nr-8)h) = 12.0`, i.e., $L/R = 6.0$, where the static maximum is $z_{\rm crit}/R = 2.067141$ ($\alpha_{\rm crit} = 28.9010^\circ$ from $+z$, equivalent to $\theta_{\rm crit} = 180^\circ - \alpha_{\rm crit} = 151.0990^\circ$ from the upstream $-z$ pole).
+
+**Exact 1D spherical static DMS solutions ($a(+\infty) = +1$, `certify_theorems.py`):** Solving $a'' + \frac{2}{r}a' = 2(a^2-1)a + g(r)(a+1)$ with $a'(0)=0$ and $a(+\infty)=+1$ on the stretched non-uniform radial grid gives the supercritical bound negative-core bubble at $R=2, g=4$ ($a(0) = -0.944558$, $a(R) = -0.034056$, closed zero-crossing radius $r_0 = 2.020884$, $E_{\rm ball}(R+4) = 94.960994$, residual `2.581e-11`) and the positive critical equilibrium at $R=1.5, g=0.5=g_c$ ($a(0) = +0.777006$, $a(R) = +0.910538$, no zero crossing, $E_{\rm ball}(R+4) = 13.129342$, residual `9.605e-10`).
 
 ---
 
@@ -204,77 +209,77 @@ Every benchmark converges cleanly at observed order $p \approx 1.62$–$2.47$ wi
 
 ## 7. Multi-Axis Scans, Angular/Altitude Clock Signals, PREM Earth, Curved Walls, DMS Contrast, and Remnants
 
-### 7.1 Coupling Scan ($R = 2, v = 0.25, h = 0.10$)
+### 7.1 Coupling Scan ($R = 2, v = 0.25, h = 0.10$, Equal Window $t \in [-32, 56]$, $\text{pad}=50$)
 
-Downstream crossing increases strictly with $g$, while the contact angle approaches Theorem 2's exact $\theta_c = 90^\circ$ limit (`88.33°` at $g=100$). Notably, the downstream clock dose $D_{\rm dn}$ exhibits a **weak-coupling broadening peak** above $D_{\rm free}(0.25) = 7.7460$ (`+2.78%` at $g=0.1$, **`+7.52%` at $g=0.4$**, `+7.23%` at $g=1.0$) before decaying monotonically by `41.5x` at $g=100$ (`0.1867`).
+Downstream crossing increases strictly with $g$, while the contact angle measured at `r_s = R + 0.15` approaches Theorem 2's exact $\theta_c = 90^\circ$ limit (`88.33°` at $g=100$). Evaluated over a single **equal integration window** $t \in [-32, 56]$ (`results_rev1.json`, `coupling_g_eq56`), the downstream clock dose $D_{\rm dn}$ rises above $D_{\rm free}(0.25) = 7.7460$ at weak coupling (`+2.78%` at $g=0.1$, **`+7.52%` at $g=0.4$**, `+7.24%` at $g=1.0$); among the discrete couplings sampled ($g \in \{0.1, 0.4, 1, 2, 4, 8, 12, 30, 100\}$), **`g=0.4` yields the largest value (`8.3287`)**, without claiming that the true continuum maximum occurs strictly at `g=0.4`. At $g=100$ (`0.1867`), the dose is `41.5x` below $D_{\rm free}$ (`44.6x` below the sampled `g=0.4` value). (The original `Suite C` table in `results_pde.json` used `t=[-32, 48]` for $g\le 12$ and `[-32, 56]` for $g\ge 30$; all values match the equal-window table to $\le 0.13\%$.)
 
-| $g$ | $a(0)$ | $a(R)$ | $t_{\rm up}$ | $t_{\rm dn}$ | Delay $t_{\rm dn} - 8$ | $D_{\rm dn}$ | $D_{\rm dn}/D_{\rm free}$ | $\langle\theta_c\rangle$ (deg) |
+| $g$ | $a(0)$ | $a(R)$ | $t_{\rm up}$ | $t_{\rm dn}$ | Delay $t_{\rm dn} - 8$ | $D_{\rm dn}$ | $D_{\rm dn}/D_{\rm free}$ | $\langle\theta_c\rangle_{R+0.15}$ (deg) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | 0.1 | 0.977168 | 0.990610 | -8.2338 | 8.3801 | +0.3801 | 7.9612 | 1.0278 | 63.55 |
-| 0.4 | 0.907292 | 0.962344 | -8.8321 | 9.7694 | +1.7694 | 8.3287 | 1.0752 | 67.21 |
-| 1 | 0.762866 | 0.905739 | -9.7247 | 12.7866 | +4.7866 | 8.3064 | 1.0723 | 71.99 |
-| 2 | 0.525210 | 0.814214 | -10.7215 | 16.9017 | +8.9017 | 7.3091 | 0.9436 | 78.06 |
-| 4 | 0.202555 | 0.665749 | -11.8026 | 21.1304 | +13.1304 | 4.8391 | 0.6247 | 82.95 |
-| 8 | 0.036325 | 0.505242 | -12.6235 | 23.8880 | +15.8880 | 2.5575 | 0.3302 | 85.59 |
-| 12 | 0.009540 | 0.423433 | -12.9689 | 24.9132 | +16.9132 | 1.7186 | 0.2219 | 86.58 |
+| 0.4 | 0.907292 | 0.962344 | -8.8321 | 9.7694 | +1.7694 | 8.3287 | 1.0752 | 67.22 |
+| 1 | 0.762866 | 0.905739 | -9.7247 | 12.7867 | +4.7867 | 8.3068 | 1.0724 | 71.99 |
+| 2 | 0.525210 | 0.814214 | -10.7215 | 16.9017 | +8.9017 | 7.2998 | 0.9424 | 78.07 |
+| 4 | 0.202555 | 0.665749 | -11.8026 | 21.1304 | +13.1304 | 4.8395 | 0.6248 | 82.96 |
+| 8 | 0.036325 | 0.505242 | -12.6235 | 23.8880 | +15.8880 | 2.5573 | 0.3301 | 85.59 |
+| 12 | 0.009540 | 0.423433 | -12.9689 | 24.9132 | +16.9132 | 1.7205 | 0.2221 | 86.58 |
 | 30 | 0.000149 | 0.278451 | -13.5113 | 26.5425 | +18.5425 | 0.6870 | 0.0887 | 87.71 |
 | 100 | 0.000000 | 0.156886 | -13.9253 | 27.6659 | +19.6659 | 0.1867 | 0.0241 | 88.33 |
 
 ### 7.2 Speed Scan ($R = 2, g = 4$) and Radius Scan ($g = 4, v = 0.25$)
 
-At low speeds, the sphere's static field depression attracts the wall before contact ($t_{\rm up} < -R/v$), pulling even the $r=10$ planar sheet forward (`far_r10 = -14.34` at $v=0.08$), while after equator passage pinning stretches the neck before a rapid membrane slingshot (`alt_gps_dn = 74.82` vs. free `104.25` at $v=0.08$).
+At low speeds, the sphere's static field depression attracts the wall before contact ($t_{\rm up} < -R/v$), pulling even the $r=10$ planar sheet forward (`far_r10 = -14.34` at $v=0.08$), while after equator passage pinning stretches the neck before a rapid membrane slingshot (`alt_gps_dn = 74.82` vs. free `104.25` at $v=0.08$). Each speed/radius row is integrated over its own causal finite window $[t_{\rm start}, t_{\rm end}]$ (shown explicitly; $D_{\rm free}(v)$ is the infinite-window integral, explaining why $v=0.25$ over $[-32, 104]$ gives `4.8359` vs. `4.8395` over $[-32, 56]$ and `4.8413` over $[-32, 52]$).
 
-| $v$ | $h$ | $R/v$ | $t_{\rm up}$ | $t_{\rm dn}$ | Delay | $D_{\rm free}(v)$ | $D_{\rm dn}$ | $D_{\rm dn}/D_{\rm free}$ | $\langle\theta_c\rangle$ (deg) |
+| $v$ | $h$ | $[t_{\rm start}, t_{\rm end}]$ | $R/v$ | $t_{\rm up}$ | $t_{\rm dn}$ | Delay | $D_{\rm free}(v)$ | $D_{\rm dn}$ | $D_{\rm dn}/D_{\rm free}$ | $\langle\theta_c\rangle_{R+0.15}$ (deg) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0.08 | 0.150 | $[-100.0, 120.0]$ | 25.00 | -42.462 | 48.258 | +23.258 | 24.9199 | 9.9967 | 0.4012 | 84.03 |
+| 0.15 | 0.125 | $[-53.3, 75.0]$ | 13.33 | -21.061 | 35.897 | +22.563 | 13.1825 | 7.4382 | 0.5642 | 83.30 |
+| 0.25 | 0.100 | $[-32.0, 104.0]$ | 8.00 | -11.803 | 21.130 | +13.130 | 7.7460 | 4.8359 | 0.6243 | 82.95 |
+| 0.40 | 0.100 | $[-20.0, 74.0]$ | 5.00 | -6.841 | 12.013 | +7.013 | 4.5826 | 3.0861 | 0.6734 | 81.40 |
+| 0.55 | 0.100 | $[-14.6, 60.4]$ | 3.64 | -4.674 | 7.902 | +4.266 | 3.0370 | 2.1680 | 0.7139 | 79.43 |
+| 0.75 | 0.100 | $[-10.7, 50.7]$ | 2.67 | -3.163 | 5.194 | +2.527 | 1.7638 | 1.3778 | 0.7812 | 75.35 |
+| 0.90 | 0.100 | $[-8.9, 46.2]$ | 2.22 | -2.452 | 4.069 | +1.847 | 0.9686 | 0.9626 | 0.9938 | 70.25 |
+
+| $R$ | $h$ | $[t_{\rm start}, t_{\rm end}]$ | $a(0)$ | $a(R)$ | $t_{\rm up}$ | $t_{\rm dn}$ | Delay/$R$ | $D_{\rm dn}$ | $\langle\theta_c\rangle_{R+0.15}$ (deg) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0.08 | 0.150 | 25.00 | -42.462 | 48.258 | +23.258 | 24.9199 | 9.9967 | 0.4012 | 84.03 |
-| 0.15 | 0.125 | 13.33 | -21.061 | 35.897 | +22.563 | 13.1825 | 7.4382 | 0.5642 | 83.30 |
-| 0.25 | 0.100 | 8.00 | -11.803 | 21.130 | +13.130 | 7.7460 | 4.8359 | 0.6243 | 82.95 |
-| 0.40 | 0.100 | 5.00 | -6.841 | 12.013 | +7.013 | 4.5826 | 3.0861 | 0.6734 | 81.40 |
-| 0.55 | 0.100 | 3.64 | -4.674 | 7.902 | +4.266 | 3.0370 | 2.1680 | 0.7139 | 79.43 |
-| 0.75 | 0.100 | 2.67 | -3.163 | 5.194 | +2.527 | 1.7638 | 1.3778 | 0.7812 | 75.35 |
-| 0.90 | 0.100 | 2.22 | -2.452 | 4.069 | +1.847 | 0.9686 | 0.9626 | 0.9938 | 70.25 |
+| 0.5 | 0.100 | $[-26.0, 48.0]$ | 0.76943 | 0.87917 | -2.793 | 2.263 | 0.5267 | 6.8117 | 67.07 |
+| 1.0 | 0.100 | $[-28.0, 48.0]$ | 0.51127 | 0.77286 | -6.259 | 7.320 | 3.3196 | 6.7156 | 73.88 |
+| 2.0 | 0.100 | $[-32.0, 48.0]$ | 0.20255 | 0.66575 | -11.803 | 21.130 | 6.5652 | 4.8391 | 82.95 |
+| 4.0 | 0.100 | $[-40.0, 76.0]$ | 0.02203 | 0.58978 | -20.964 | 47.163 | 7.7908 | 2.0777 | 86.69 |
+| 6.0 | 0.150 | $[-48.0, 115.0]$ | 0.00188 | 0.56144 | -29.477 | 68.817 | 7.4695 | 1.0512 | 87.59 |
 
-| $R$ | $h$ | $a(0)$ | $a(R)$ | $t_{\rm up}$ | $t_{\rm dn}$ | Delay/$R$ | $D_{\rm dn}$ | $\langle\theta_c\rangle$ (deg) |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0.5 | 0.100 | 0.76943 | 0.87917 | -2.793 | 2.263 | 0.5267 | 6.8117 | 67.07 |
-| 1.0 | 0.100 | 0.51127 | 0.77286 | -6.259 | 7.320 | 3.3196 | 6.7156 | 73.88 |
-| 2.0 | 0.100 | 0.20255 | 0.66575 | -11.803 | 21.130 | 6.5652 | 4.8391 | 82.95 |
-| 4.0 | 0.100 | 0.02203 | 0.58978 | -20.964 | 47.163 | 7.7908 | 2.0777 | 86.69 |
-| 6.0 | 0.150 | 0.00188 | 0.56144 | -29.477 | 68.817 | 7.4695 | 1.0512 | 87.59 |
+**Near-hard-sphere wetting & comparison with the static $L/R = 6$ catenoid (`g=30, R=2, h=0.10`):** In `solver_pc1289.cpp`, both polar angle $\theta$ (measured from the upstream $-z$ pole) and contact angle $\theta_c$ are evaluated on the **offset circle $r_s = R + 0.15$** (not on $r = R$), and `far_z` is probed at $r_{\rm far} = \min(R+10, (N_r-8)h) = 12.0$, giving **$L/R = 6.0$**. At $L/R = 6.0$, Theorem 2's static orthogonal catenoid maximum is **$z_{\rm crit}/R = 2.067141$** ($\alpha_{\rm crit} = 28.901^\circ$ from $+z$, i.e., $\theta_{\rm crit} = 151.099^\circ$). In `pinch_g30_v0.15`, the contact angle measured at $R + 0.15$ reaches `89.97°` near the equator (`t=-7.77`, $\theta = 89.85^\circ$); `far_z/R` crosses the static $L/R = 6$ maximum `2.067141` at `t = 33.97`, when the simulated contour lies at **$\theta(R+0.15) = 132.94^\circ$** ($\alpha = 47.06^\circ$, well before $\theta_{\rm crit} = 151.10^\circ$) with contact angle `85.90°`. From $\theta = 110^\circ$ to $149.27^\circ$ (`dt = 30.65`, `far_z/R: 1.054 → 2.489`), the mean angular speed is `1.281 deg/t` (minimum `0.776 deg/t` near `110.2°`); from $149.27^\circ$ to $168.0^\circ$ (`dt = 3.40`, `far_z/R: 2.489 → 2.666`), the mean angular speed rises to `5.516 deg/t` (**`4.30x`**, correcting an earlier duration ratio that did not divide by the angular spans $39.27^\circ$ vs. $18.73^\circ$). This observed angular acceleration (which also reflects the geometric pole approach—for comparison, the initial upstream sweep reaches `25.64 deg/t` near $\theta = 25^\circ$—and finite-thickness dynamical wall slippage past the static maximum) is distinct from topological detachment: **no detachment is detected** (`pinch_off_detected = False` at every snapshot, `max far_z/R = 6.558`). In `pinch_g30_v0.25`, `far_z/R` crosses `2.067141` at `t = 17.81` ($\theta(R+0.15) = 132.24^\circ$, $\alpha = 47.77^\circ$, contact angle `85.84°`), reaching $\theta = 167.89^\circ$ at `t = 26.30` (`far_z/R = 2.764`, contact angle `62.61°`), likewise with `pinch_off_detected = False`.
 
-**Near-hard-sphere wetting & saddle-node dynamics (`g=30, R=2, h=0.10`):** At `v=0.15`, the equatorial contact angle hits `89.97°` (vs. exact `90.00°`), the neck creeps quasi-statically from $\theta=110^\circ$ to $149^\circ$ over `30.87` time units while `far_z/R` reaches `2.489` (right at Theorem 2's catenoid saddle-node $z_{\rm crit}/R = 2.289$–$2.603$ for $L/R = 10$–$20$), and then accelerates `9x` to snap from $149^\circ$ to $168^\circ$ in `3.43` time units (`max far_z/R = 2.668` at $v=0.15$, `2.764` at $v=0.25$). No enclosed detached bubble persists in the symmetric model across the scanned speeds $v \ge 0.08$.
+### 7.3 Optical-Clock Angular & Altitude Signals (`R=2, g=4, v=0.25, h=0.10`, Equal Window $t \in [-32, 52]$, $\text{pad}=48$) and PREM Earth Comparison
 
-### 7.3 Optical-Clock Angular & Altitude Signals (`R=2, g=4, v=0.25, h=0.10`) and PREM Earth Comparison
-
-Off-axis rear latitudes experience **signal amplification and dramatic pulse broadening**: at $120^\circ$ ($30^\circ$ behind the equator), $D = 9.156$ (`1.182x` $D_{\rm free}$, `FWHM = 21.344`) for uniform density and **`10.282` (`1.327x` $D_{\rm free}$)** for PREM Earth. At GPS altitude ($4.17\,R$ downstream), the wall reforms to $D = 6.622$ (`0.855x` $D_{\rm free}$, `FWHM = 5.837`) with delay only `+2.81` (vs. `+13.13` at the surface).
+Off-axis rear latitudes experience **signal amplification and dramatic pulse broadening**: over the exact equal window $t \in [-32, 52]$ ($\text{pad}=48$, `unif_eqprem_R2_g4.0` vs. `prem_R2_g4.0`), at $120^\circ$ ($30^\circ$ behind the equator) $D = 9.156$ (`1.182x` $D_{\rm free}$, `FWHM = 21.344`) for uniform density and **`10.282` (`1.327x` $D_{\rm free}$)** for PREM Earth. At GPS altitude ($4.17\,R$ downstream), the wall reforms to $D = 6.633$ (`0.856x` $D_{\rm free}$, `FWHM = 5.838`) with delay `+2.81` (vs. `+13.13` at the surface).
 
 | Probe | Unif. $t_0$ | Unif. $D$ | Unif. FWHM | PREM $t_0$ | PREM $D$ | PREM FWHM |
 | --- | --- | --- | --- | --- | --- | --- |
-| Upstream pole ($0^\circ$) | -11.803 | 2.023 | 2.876 | -11.515 | 2.287 | 2.962 |
-| Surface $30^\circ$ | -11.121 | 2.350 | 2.836 | -10.830 | 2.648 | 2.899 |
-| Surface $45^\circ$ | -10.355 | 2.872 | 4.263 | -10.063 | 3.232 | 4.216 |
-| Surface $60^\circ$ | -9.358 | 3.859 | 6.028 | -9.071 | 4.338 | 5.398 |
-| Equator ($90^\circ$) | -3.811 | 7.405 | 16.046 | -3.738 | 8.345 | 15.454 |
+| Upstream pole ($0^\circ$) | -11.803 | 2.011 | 2.877 | -11.515 | 2.287 | 2.962 |
+| Surface $30^\circ$ | -11.121 | 2.340 | 2.836 | -10.830 | 2.648 | 2.899 |
+| Surface $45^\circ$ | -10.355 | 2.864 | 4.262 | -10.063 | 3.232 | 4.216 |
+| Surface $60^\circ$ | -9.358 | 3.852 | 6.028 | -9.071 | 4.338 | 5.398 |
+| Equator ($90^\circ$) | -3.811 | 7.402 | 16.046 | -3.738 | 8.345 | 15.454 |
 | Surface $120^\circ$ | 8.989 | 9.156 | 21.344 | 8.712 | 10.282 | 20.557 |
-| Surface $135^\circ$ | 14.982 | 8.159 | 18.264 | 14.492 | 9.123 | 17.305 |
-| Surface $150^\circ$ | 18.836 | 6.604 | 13.183 | 18.161 | 7.342 | 12.494 |
-| Downstream pole ($180^\circ$) | 21.130 | 4.839 | 8.656 | 20.336 | 5.355 | 8.096 |
-| LEO upstream ($1.063\,R$) | -11.934 | 2.451 | 2.949 | -11.654 | 2.691 | 3.052 |
-| LEO downstream ($1.063\,R$) | 21.386 | 5.584 | 7.499 | 20.599 | 5.948 | 7.412 |
-| Downstream $+0.5\,R$ | 22.962 | 5.569 | 3.943 | 22.204 | 5.526 | 4.037 |
-| Downstream $+1.0\,R$ | 24.721 | 4.112 | 2.956 | 23.983 | 4.193 | 3.062 |
-| GPS downstream ($4.17\,R$) | 36.174 | 6.622 | 5.837 | 35.920 | 6.777 | 5.932 |
+| Surface $135^\circ$ | 14.982 | 8.160 | 18.264 | 14.492 | 9.123 | 17.305 |
+| Surface $150^\circ$ | 18.836 | 6.605 | 13.183 | 18.161 | 7.342 | 12.494 |
+| Downstream pole ($180^\circ$) | 21.130 | 4.841 | 8.656 | 20.336 | 5.355 | 8.096 |
+| LEO upstream ($1.063\,R$) | -11.934 | 2.437 | 2.949 | -11.654 | 2.691 | 3.052 |
+| LEO downstream ($1.063\,R$) | 21.386 | 5.587 | 7.499 | 20.599 | 5.948 | 7.412 |
+| Downstream $+0.5\,R$ | 22.962 | 5.572 | 3.943 | 22.204 | 5.526 | 4.037 |
+| Downstream $+1.0\,R$ | 24.721 | 4.113 | 2.956 | 23.983 | 4.193 | 3.062 |
+| GPS downstream ($4.17\,R$) | 36.174 | 6.633 | 5.838 | 35.920 | 6.777 | 5.932 |
 | GPS equator ($4.17\,R$) | -2.672 | 6.514 | 5.114 | -2.475 | 6.464 | 5.049 |
 
-**PREM Earth vs. uniform sphere (same mean mass & coupling):** At weak coupling ($g=0.4$), PREM's dense core (`2.374x` $\bar{\rho}_E$) slightly delays arrival (`+2.07%`) and lowers dose (`-1.96%`). At moderate/strong coupling ($g \ge 2$), PREM's lighter mantle/crust (`0.471x` $\bar{\rho}_E$) elevates $a(R)$, **shortening** downstream delay by `-3.2%` to `-3.8%` and **boosting** surface clock dose by up to **`+37.7%`** (`g=12`):
+**PREM Earth vs. uniform sphere (same mean mass, coupling, grid, and integration window):** All comparisons below use **exact equal windows** ($t \in [-32, 52], \text{pad}=48, h=0.10$ for $R=2$; $t \in [-40, 76], \text{pad}=56, h=0.10$ for $R=4$). Percentage changes in **delay** use the uniform delay $\Delta t_{\rm unif} = t_{\rm dn}^{\rm unif} - R/v$ as the denominator (crossing-time changes $(t_{\rm dn}^{\rm PREM}-t_{\rm dn}^{\rm unif})/t_{\rm dn}^{\rm unif}$ are listed separately for clarity). At $g = 0.4$, PREM lengthens delay by **`+11.43%`** (`+2.07%` in $t_{\rm dn}$) and lowers downstream dose by **`-1.96%`**. At **`g = 2`**, PREM shortens delay by **`-1.85%`** (`-0.97%` in $t_{\rm dn}$) **and still lowers downstream dose by `-1.30%`**. Only at the stronger sampled couplings ($R=2, g=4, 12$ and $R=4, g=4$) does PREM's elevated $a(R)$ **raise** downstream dose (`+10.62%`, `+37.74%`, and `+32.23%`), while cutting delay by `-4.73%` to `-6.05%` (`-3.21%` to `-3.76%` in $t_{\rm dn}$):
 
-| Case | Unif. $a(0)$ | PREM $a(0)$ | Unif. $a(R)$ | PREM $a(R)$ | Unif. $t_{\rm dn}$ | PREM $t_{\rm dn}$ | Unif. $D_{\rm dn}$ | PREM $D_{\rm dn}$ |
+| Case (window) | Unif. $a(0)$ | PREM $a(0)$ | Unif. $a(R)$ | PREM $a(R)$ | Unif. / PREM $t_{\rm dn}$ ($t_{\rm dn}$ %) | Unif. / PREM $\Delta t = t_{\rm dn}-R/v$ (**delay %**) | Unif. $D_{\rm dn}$ | PREM $D_{\rm dn}$ (dose %) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| $R=2, g=0.4$ | 0.90729 | 0.84010 | 0.96234 | 0.96796 | 9.769 | 9.972 (+2.07%) | 8.329 | 8.165 (-1.96%) |
-| $R=2, g=2$ | 0.52521 | 0.32908 | 0.81421 | 0.84179 | 16.902 | 16.737 (-0.97%) | 7.309 | 7.211 (-1.34%) |
-| $R=2, g=4$ | 0.20255 | 0.09276 | 0.66575 | 0.71884 | 21.130 | 20.336 (-3.76%) | 4.839 | 5.355 (+10.67%) |
-| $R=2, g=12$ | 0.00954 | 0.00255 | 0.42343 | 0.49362 | 24.913 | 24.114 (-3.21%) | 1.719 | 2.367 (+37.72%) |
-| $R=4, g=4$ | 0.02203 | 0.00341 | 0.58978 | 0.67729 | 47.163 | 45.500 (-3.53%) | 2.078 | 2.747 (+32.23%) |
+| $R=2, g=0.4$ ($[-32,52]$) | 0.90729 | 0.84010 | 0.96234 | 0.96796 | 9.769 / 9.972 (+2.07%) | 1.769 / 1.972 (**+11.43%**) | 8.329 | 8.165 (**-1.96%**) |
+| $R=2, g=2$ ($[-32,52]$) | 0.52521 | 0.32908 | 0.81421 | 0.84179 | 16.902 / 16.737 (-0.97%) | 8.902 / 8.737 (**-1.85%**) | 7.306 | 7.211 (**-1.30%**) |
+| $R=2, g=4$ ($[-32,52]$) | 0.20255 | 0.09276 | 0.66575 | 0.71884 | 21.130 / 20.336 (-3.76%) | 13.130 / 12.336 (**-6.05%**) | 4.841 | 5.355 (**+10.62%**) |
+| $R=2, g=12$ ($[-32,52]$) | 0.00954 | 0.00255 | 0.42343 | 0.49362 | 24.913 / 24.114 (-3.21%) | 16.913 / 16.114 (**-4.73%**) | 1.718 | 2.367 (**+37.74%**) |
+| $R=4, g=4$ ($[-40,76]$) | 0.02203 | 0.00341 | 0.58978 | 0.67729 | 47.163 / 45.500 (-3.53%) | 31.163 / 29.500 (**-5.34%**) | 2.078 | 2.747 (**+32.23%**) |
 
 ### 7.4 Curved Wall Geometry (Concave Contracting & Convex Expanding)
 
@@ -289,12 +294,32 @@ Matched free-propagation controls verify $\max|u_{\rm free}| = 0$ identically fo
 
 ### 7.5 Asymmetric DMS Contrast (`I = (a+1)^2`) vs. Stadnik Remnant Ringdown (`I = a^2`)
 
-In the symmetric Stadnik model (`Suite E`), excess energy near the sphere decays to $<0.25\%$ of peak across every tested case (`9.46e-5` at $R=2, g=4, t_{\rm end}=72$). By contrast, in the asymmetric DMS model at $g = 4 \gg g_c = 1/2$ (`dms_R2_g4_v025`), the sphere interior **never crosses zero** (`a_end = -0.941`, `min a^2 = 0.839`), the rear $a=+1$ vacuum wraps around and collides **at the downstream pole first** (`t_dn = 49.78 < t_eq = 55.12 < t_up = 57.16`), and a **persistent ringing vacuum bubble** retains **`55.1%`** of peak excess energy at `t=65` (with 5–8 zero crossings at surface probes). Even at the spinodal $g = g_c = 1/2$ (`dms_R15_g05_v015`), `10.1%` lingers at `t=70`.
+In the symmetric Stadnik model (`Suite E`), excess energy near the sphere decays to $<0.25\%$ of peak across every tested case (`9.46e-5` at $R=2, g=4, t_{\rm end}=72$). By contrast, in the asymmetric DMS model at $g = 4 \gg g_c = 1/2$, the rear $a=+1$ vacuum wraps around and collides at the downstream pole first (`t_dn = 49.78 < t_eq = 55.12 < t_up = 57.16` at $h=0.125$), and **sign-aware contour diagnostics through `t = 120`** (`results_rev1.json`, strictly causal `pad = 72`, `margin = +6.0`, verified at both $h = 0.125$ and $h = 0.10$) confirm that a **closed negative-field core persists inside a strongly positive exterior**, oscillating smoothly around the exact static 1D spherical DMS bound bubble ($a(0) = -0.9446$, $a(R) = -0.0341$, $r_0 = 2.0209$, $E_{\rm ball}(R+4) = 94.9610$):
 
-| Run | $R$ | $g$ | $v$ | $t_{\rm up}$ (crosses) | $t_{\rm center}$ (crosses) | $t_{\rm eq}$ (crosses) | $t_{\rm dn}$ (crosses) | $E_{\rm end} / E_{\rm peak}$ (%) |
+- **Closed single-loop $a=0$ contour (`17/17` consecutive snapshots from `t = 56.01` to `t = 120.00` at $h=0.125$, and `9/9` from `t = 60.01` to `t = 120.00` at $h=0.10$):** Every one of the 37 polar rays ($\theta = 0^\circ, 5^\circ, \dots, 180^\circ$) crosses $a = 0$ **exactly once** inside $[0, R+6]$, defining a single closed zero contour $r_0(\theta) \in [1.848, 2.240]$ ($h=0.125$; $[1.877, 2.171]$ at $h=0.10$) ringing around $r_0^{\rm stat} = 2.0209$.
+- **Negative core & strongly positive exterior:** The inner core $r \le 0.9 R$ remains strictly negative at all `19/19` snapshots (`core_09R_max_a` $\in [-0.3310, -0.1172]$; $a(0) \in [-0.9669, -0.9255]$). Because $r_0^{\rm stat} = 2.0209$ sits only $0.021$ outside $r = R = 2$, surface breathing swings $r_0(\theta)$ slightly inside $R$, so $\max_{r \le R} a$ oscillates in $[-0.0658, +0.2084]$ (`core_all_neg = True` on `5/19` closed snapshots while $r \le 0.9 R$ is strictly negative on `19/19`). Outside, the shell at $R + 0.25$ is already strictly positive at `t=120` (`min a = +0.260`), rising to `+0.520` at $R+0.5$, `+0.972` at $R+2.0$, and `+0.9990` at $R+12.0$ while the planar wall recedes to `far_z = 28.41` (with `max_shell_min_a >= +0.9922` at every snapshot $t \ge 56$).
+- **Energy relaxation:** $E_{\rm ball}(R+4)$ decreases from peak `176.18` to `97.14` (`t=64`), `96.52` (`t=100`), and **`96.33`** (`t=120`, $h=0.125$; **`96.36`** at $h=0.10$)—only `1.37` (`0.78%` of peak) above the exact static bound-bubble energy `94.9610`.
+- **Spinodal control (`g = 0.5 = g_c`, `dms_R15_g05_v015_sign`):** Zero crossings vanish on all 37 rays by `t=60`, ending at $a(0) = +0.7772$, $a(R) = +0.9085$, and $E_{\rm ball} = 13.1479$—matching the exact positive static equilibrium (`a(0)=+0.7770`, `a(R)=+0.9105`, `E_ball=13.1293`, no negative core), rather than a trapped bubble.
+
+| Run (window, $h$) | $R$ | $g$ | $v$ | $t_{\rm up}$ (crosses) | $t_{\rm center}$ (crosses) | $t_{\rm eq}$ (crosses) | $t_{\rm dn}$ (crosses) | $E_{\rm end} / E_{\rm peak}$ (vs. static $E$) |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `dms_R15_g05_v015` | 1.5 | 0.5 | 0.15 | -9.04 (1) | 14.31 (1) | 9.36 (1) | 24.51 (1) | 13.15 / 129.91 (10.1%) |
-| `dms_R2_g4_v025` | 2 | 4 | 0.25 | 57.16 (5) | — (0) | 55.12 (6) | 49.78 (8) | 97.11 / 176.18 (55.1%) |
+| `dms_R15_g05_v015` ($t_{\rm end}=70, 0.125$) | 1.5 | 0.5 | 0.15 | -9.04 (1) | 14.31 (1) | 9.36 (1) | 24.51 (1) | 13.15 / 129.91 (static `13.13`, positive) |
+| `dms_R2_g4_v025` ($t_{\rm end}=65, 0.125$) | 2 | 4 | 0.25 | 57.16 (5) | — (0) | 55.12 (6) | 49.78 (8) | 97.11 / 176.18 (static `94.96`, neg. core) |
+| `dms_R2_g4_v025_t120` ($t_{\rm end}=120, 0.125$) | 2 | 4 | 0.25 | 57.16 (13) | — (0) | 55.12 (14) | 49.78 (17) | 96.33 / 176.18 (static `94.96`, neg. core) |
+| `dms_R2_g4_v025_t120_h010` ($t_{\rm end}=120, 0.10$) | 2 | 4 | 0.25 | 56.91 (13) | — (0) | 54.81 (14) | 49.42 (17) | 96.36 / 176.29 (static `94.96`, neg. core) |
+
+**Selected sign-aware contour snapshots (`dms_R2_g4_v025_t120`, $h=0.125$, `pad=72`, strictly causal):**
+
+| $t$ | $a(0)$ | $\max_{r\le 0.9R} a$ | $\max_{r\le R} a$ | $\max_{ds}\min_\theta a(R+ds)$ | `37/37` 1× cross | $r_0$ range $[\min, \max]$ | `far_z` | $E_{\rm ball}(R+4)$ |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 48.00 | -0.9514 | -0.3310 | -0.0418 | -0.5275 | No | $[2.022, 2.797]$ (open) | 7.57 | 154.994 |
+| 52.03 | -0.9375 | -0.2921 | -0.0378 | +0.8565 | No | $[1.998, 2.300]$ | 8.35 | 100.328 |
+| 56.01 | -0.9255 | -0.2440 | +0.0406 | +0.9935 | Yes | $[1.940, 2.094]$ | 9.24 | 97.596 |
+| 64.01 | -0.9337 | -0.2568 | +0.0225 | +0.9960 | Yes | $[1.973, 2.115]$ | 11.95 | 97.140 |
+| 80.02 | -0.9669 | -0.1806 | +0.1435 | +0.9982 | Yes | $[1.900, 2.104]$ | 17.63 | 96.752 |
+| 100.01 | -0.9402 | -0.3060 | -0.0497 | +0.9996 | Yes | $[2.004, 2.240]$ | 23.18 | 96.524 |
+| 116.02 | -0.9361 | -0.1172 | +0.2084 | +0.9993 | Yes | $[1.848, 2.052]$ | 27.38 | 96.349 |
+| 120.00 | -0.9461 | -0.1819 | +0.1538 | +0.9990 | Yes | $[1.900, 2.059]$ | 28.41 | 96.327 |
 
 **Symmetric Stadnik long-time ringdown remnants (`Suite E`, $v = 0.25, h = 0.125$):**
 
@@ -333,7 +358,7 @@ All three cited sources were inspected directly across every arXiv version (`200
 
 ## 9. Scope Limits and Open Questions (`partial result`)
 
-1. **Galactic-speed regime ($v \sim 10^{-3}c$):** Direct explicit PDE simulation at $v \sim 10^{-3}c$ requires $\sim 10^3\times$ longer physical windows than $v \in [0.08, 0.92]c$; this work bounds the slow-wall regime analytically via the exact orthogonal catenoid saddle-node theorem (Theorem 2) and leaves direct $v = 10^{-3}c$ PDE evolution open.
+1. **Galactic-speed regime ($v \sim 10^{-3}c$):** Direct explicit PDE simulation at $v \sim 10^{-3}c$ requires $\sim 10^3\times$ longer physical windows than $v \in [0.08, 0.92]c$; this work uses the exact orthogonal catenoid saddle-node family (Theorem 2) solely as a **static analogy** (zero-thickness minimal surface on a hard sphere, without justifying a dynamical bound on crossing time or detachment) and leaves direct $v = 10^{-3}c$ PDE evolution open.
 2. **No gravity, rotation, or back-reaction:** Earth is treated as a static, non-rotating, non-self-gravitating spherically symmetric matter distribution (uniform or PREM) with no back-reaction of the scalar force on matter.
 3. **Single-wall encounters & fixed axial geometry:** Only axisymmetric single-wall collisions (planar, concave contracting, convex expanding) are simulated; off-axis/oblique curved walls, wall–wall junctions, and cosmological network formation are not included.
 4. **Model-dependent clock observable:** Clock doses assume pure quadratic coupling $\Delta\nu/\nu \propto 1 - a^2$ without detector-specific atomic sensitivity factors $K_\alpha, K_e, K_q$ or finite clock-averaging bandwidth.
